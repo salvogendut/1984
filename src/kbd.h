@@ -46,11 +46,12 @@ u8   kbd_read_row(Keyboard *k, u8 row);
  * Only keys named somewhere in the script are driven, so the host keyboard
  * and --paste keep working for every other key. All of them are released on
  * the frame after the last step, so a 1-frame last step is still seen.
+ * There is no fixed limit on the number of steps: the list grows as the
+ * script is read.
  */
-#define KEYSCRIPT_MAX_STEPS 256
-
 typedef struct {
-    struct { u8 down[KBD_ROWS]; int frames; } step[KEYSCRIPT_MAX_STEPS];
+    struct { u8 down[KBD_ROWS]; int frames; } *step;  /* nsteps of them */
+    int  cap;             /* steps allocated */
     u8   used[KBD_ROWS];  /* keys named anywhere in the script (bit set) */
     int  nsteps;
     int  cur;             /* current step index */
@@ -61,6 +62,9 @@ typedef struct {
 /* Parse spec into ks. Returns false (and leaves ks empty and done) on a parse
  * error, after printing the reason to stderr. */
 bool keyscript_init(KeyScript *ks, const char *spec);
+
+/* Free the steps of a script keyscript_init() accepted. */
+void keyscript_free(KeyScript *ks);
 
 /* Call once per frame (next to paste_tick): drives the script's keys. */
 void keyscript_tick(KeyScript *ks, Keyboard *k);

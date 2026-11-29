@@ -27,7 +27,7 @@ static void test_punctuation_keys(void)
     assert(kbd_read_row(&k, 3) == 0xFF);
 }
 
-static KeyScript ks;   /* static: a few KB */
+static KeyScript ks;
 
 static void test_keyscript_parse_errors(void)
 {
@@ -103,12 +103,38 @@ static void test_keyscript_last_step_seen(void)
     assert(kbd_read_row(&k, 8) == 0xFF);
 }
 
+static void test_keyscript_long(void)
+{
+    static char spec[8 * 1000 + 1];
+    char *p = spec;
+    Keyboard k;
+
+    /* No fixed limit on the steps: 1000 of them, G (row 6 bit 4) on the
+     * even ones, nothing on the odd ones, each step held one frame. */
+    for (int i = 0; i < 1000; i++)
+        p += sprintf(p, "%s", (i & 1) ? "-:1," : "G:1,");
+    p[-1] = '\0';
+    kbd_init(&k);
+    assert(keyscript_init(&ks, spec));
+    assert(ks.nsteps == 1000);
+    for (int i = 0; i < 1000; i++) {
+        keyscript_tick(&ks, &k);
+        assert(!ks.done);
+        assert(kbd_read_row(&k, 6) == ((i & 1) ? 0xFF : 0xEF));
+    }
+    keyscript_tick(&ks, &k);
+    assert(ks.done);
+    assert(kbd_read_row(&k, 6) == 0xFF);
+    keyscript_free(&ks);
+}
+
 int main(void)
 {
     test_punctuation_keys();
     test_keyscript_parse_errors();
     test_keyscript_timeline();
     test_keyscript_last_step_seen();
+    test_keyscript_long();
     puts("kbd tests passed");
     return 0;
 }
