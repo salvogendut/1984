@@ -142,8 +142,17 @@ In the overlay (F9 → Extensions):
 - Turning the card on takes out the USIfAC and the Wi-Fi Modem, and turning
   the USIfAC on takes out the PICOTRON.
 
-The PICOTRON's split LED shows receive traffic in red and transmit traffic
-in green. That covers both streams.
+The card has two lights in the LED bar:
+
+- **DB9 (red/green split):** follows the RS232 wire, as the board's own TX
+  and RX LEDs do. Red lights for bytes arriving on the DB9, green for bytes
+  leaving it. Control replies such as `SPEED:9600` never cross the wire, so
+  they don't light it. Bytes arriving while Wi-Fi is selected still light
+  red, even though the card throws them away.
+- **Wi-Fi (white):** blinks while Wi-Fi is in use: PerryNet frames between
+  the CPC and the card, and data on the card's network sockets. The real
+  board has no such light. It is there so you can tell the two streams
+  apart.
 
 The card is not available on Windows, and it is always off in the
 `--web` session service. Otherwise an anonymous browser session could

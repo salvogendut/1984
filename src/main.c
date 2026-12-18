@@ -336,6 +336,7 @@ static void apply_led_enables(const Config *cfg) {
     leds_set_enabled(LED_NET, mx4 && cfg->net4cpc);
     leds_set_enabled(LED_USIFAC, mx4 && cfg->usifac);
     leds_set_enabled(LED_PICOTRON, mx4 && cfg->picotron);
+    leds_set_enabled(LED_PICOTRON_WIFI, mx4 && cfg->picotron);
     /* Printer is gated on the MX4 expansion bus (parallel port wired
      * through the MX4 connector in this emulator). */
     leds_set_enabled(LED_PRINTER, mx4);

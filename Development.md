@@ -26,7 +26,7 @@ Each source file maps to one hardware component:
 | `src/mouse.c` / `mouse.h` | SYMBiFACE II PS/2 mouse — port 0xFD10, variable-length burst protocol, SDL relative mouse capture |
 | `src/ch376.c` / `ch376.h` | Albireo CH376 USB host controller — ports 0xFE80/0xFE81, file-system command set backed by `src/fat.c`; mutually exclusive with M4 (shared 0xFExx decode) |
 | `src/usifac.c` / `usifac.h` | USIfAC II RS232 serial interface — ports 0xFBD0..0xFBDF, PTY or TCP host backend polled once per frame, split RX/TX LED |
-| `src/picotron.c` / `picotron.h` | PICOTRON/232/W card (firmware 1.0.0) — registers on 0xFBD0..0xFBDF (A0 selects), control replies, 4096-byte queues, DB9 polled once per frame; card clock advances 20 ms per frame |
+| `src/picotron.c` / `picotron.h` | PICOTRON/232/W card (firmware 1.0.0) — registers on 0xFBD0..0xFBDF (A0 selects), control replies, 4096-byte queues, DB9 polled once per frame; card clock advances 20 ms per frame; split RX/TX LED for the DB9 wire, white LED for Wi-Fi |
 | `src/picotron_net.c` / `picotron_net.h` | PICOTRON's PerryNet v1 device — SLIP/CRC framing, simulated Wi-Fi link, host DNS (worker thread), TCP client/listener and UDP channels |
 | `src/serial_host.c` / `serial_host.h` | Host end of an emulated serial line: PTY with optional symlink alias, or a one-client localhost TCP listener (used by the PICOTRON) |
 | `src/tape.c` / `tape.h` | Cassette / .cdt (TZX) tape decoder — drives PPI Port B bit 7, motor from PPI Port C bit 4, audio mixed into PSG output |

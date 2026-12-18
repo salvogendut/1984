@@ -1690,6 +1690,7 @@ static void restart_picotron(Overlay *ov) {
                       ov->cfg->picotron_autojoin);
     }
     leds_set_enabled(LED_PICOTRON, ov->cfg->mx4 && ov->cfg->picotron);
+    leds_set_enabled(LED_PICOTRON_WIFI, ov->cfg->mx4 && ov->cfg->picotron);
 }
 
 static void activate_item(Overlay *ov, SDL_Keymod mods) {

@@ -19,6 +19,7 @@ static const LedPalette palette[LED_COUNT] = {
     [LED_M4]     = { 0 },   /* Triple LED renders three segments; entries unused. */
     [LED_PRINTER]= { 70, 50, 18,  255, 200,  90 },   /* warm amber */
     [LED_PICOTRON] = { 0 }, /* Split LED, drawn like LED_USIFAC. */
+    [LED_PICOTRON_WIFI] = { 70, 70, 70,  240, 240, 240 },   /* white, like M4 net */
 };
 
 /* Idle/active colours for the split-LED halves (USIfAC RS232). The left
@@ -57,7 +58,8 @@ static const char *led_label(LedId id) {
     case LED_USIFAC:  return "USIfAC";
     case LED_M4:      return "M4";
     case LED_PRINTER: return "Printer";
-    case LED_PICOTRON: return "PICOTRON";
+    case LED_PICOTRON: return "PICOTRON DB9";
+    case LED_PICOTRON_WIFI: return "PICOTRON Wi-Fi";
     case LED_COUNT:   break;
     }
     return "";

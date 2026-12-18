@@ -12,6 +12,7 @@
 
 #include "picotron_net.h"
 #include "picotron.h"
+#include "leds.h"
 
 #include <SDL3/SDL.h>
 #include <stdio.h>
@@ -199,6 +200,7 @@ static bool send_frame(PicoNet *n, Picotron *p, u8 op, u8 seq, u8 channel,
     wire[w++] = 0xC0;
     if (picotron_rx_free(p) < w) return false;
     picotron_rx_put(p, wire, w);
+    leds_ping(LED_PICOTRON_WIFI);
     return true;
 }
 
@@ -446,7 +448,7 @@ static void tcp_fill(Channel *c) {
         u32 room = CH_RX - used;
         if (room > CH_RX - start) room = CH_RX - start;
         ssize_t r = recv(c->fd, c->rx + start, room, 0);
-        if (r > 0) { c->head += (u32)r; continue; }
+        if (r > 0) { c->head += (u32)r; leds_ping(LED_PICOTRON_WIFI); continue; }
         if (r == 0) { c->closed = true; return; }
         if (errno == EINTR) continue;
         if (errno == EAGAIN || errno == EWOULDBLOCK) return;
@@ -689,7 +691,7 @@ static void dispatch(PicoNet *n, Picotron *p, u8 op, u8 seq, u8 channel,
             u32 written = 0;
             if (c->fd >= 0 && !c->closed && len) {
                 ssize_t w = send(c->fd, pl, len, MSG_NOSIGNAL);
-                if (w > 0) written = (u32)w;
+                if (w > 0) { written = (u32)w; leds_ping(LED_PICOTRON_WIFI); }
             }
             status = written == len ? ST_OK : ST_IO_ERROR;
             put16(out, (u16)written);
@@ -733,6 +735,7 @@ static void dispatch(PicoNet *n, Picotron *p, u8 op, u8 seq, u8 channel,
             ssize_t w = sendto(c->fd, pl + 6, len - 6, MSG_NOSIGNAL,
                                (struct sockaddr *)&sa, sizeof(sa));
             status = w == (ssize_t)(len - 6) ? ST_OK : ST_IO_ERROR;
+            if (status == ST_OK) leds_ping(LED_PICOTRON_WIFI);
             put16(out, status == ST_OK ? (u16)(len - 6) : 0);
             out_len = 2;
         }
@@ -852,6 +855,7 @@ static void poll_listeners(PicoNet *n) {
             memcpy(c->peer, &peer.sin_addr, 4);
             c->peer_port = ntohs(peer.sin_port);
             c->next_push = n->now + PUSH_MS;
+            leds_ping(LED_PICOTRON_WIFI);
         }
     }
 }
@@ -862,6 +866,7 @@ static void poll_udp(Channel *c) {
     socklen_t fl = sizeof(from);
     ssize_t r = recvfrom(c->fd, c->rx, UDP_MAX, 0, (struct sockaddr *)&from, &fl);
     if (r < 0) return;
+    leds_ping(LED_PICOTRON_WIFI);
     c->udp_len = (u16)r;
     memcpy(c->peer, &from.sin_addr, 4);
     c->peer_port = ntohs(from.sin_port);

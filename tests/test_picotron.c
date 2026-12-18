@@ -23,7 +23,17 @@
 #include "notify.h"
 #include "picotron.h"
 
-void leds_ping_split(LedId id, bool tx) { (void)id; (void)tx; }
+/* LED pings, counted: the split LED is the DB9's, the white one Wi-Fi's. */
+static int led_rx, led_tx, led_wifi;
+void leds_ping_split(LedId id, bool tx) {
+    assert(id == LED_PICOTRON);
+    if (tx) led_tx++; else led_rx++;
+}
+void leds_ping(LedId id) {
+    assert(id == LED_PICOTRON_WIFI);
+    led_wifi++;
+}
+static void leds_clear(void) { led_rx = led_tx = led_wifi = 0; }
 void notify_post(const char *fmt, ...) { (void)fmt; }
 
 #define DATA 0xD0
@@ -561,6 +571,48 @@ static void test_udp(void) {
     puts("udp: ok");
 }
 
+/* The split LED follows the DB9 wire, as the board's TX/RX LEDs do; the
+ * white LED lights for Wi-Fi traffic only. */
+static void test_leds(void) {
+    start("1984");
+    int client = tcp_client(card.line.tcp_port);
+    tick();
+
+    leds_clear();
+    ctl(31);                                   /* replies never cross the DB9 */
+    expect_text("\r\nREV:D;FW:1.0.0;IMAGE:cpc;DATA:FBD0;CTRL:FBD1\r\n");
+    tick();
+    assert(!led_rx && !led_tx && !led_wifi);
+
+    assert(send(client, "x", 1, 0) == 1);
+    SDL_Delay(20);
+    tick();
+    expect_text("x");
+    assert(led_rx && !led_tx && !led_wifi);
+
+    leds_clear();
+    picotron_write(&card, DATA, 'y');
+    assert(!led_tx);                           /* TX lights as it leaves */
+    tick();
+    assert(led_tx && !led_rx && !led_wifi);
+
+    leds_clear();
+    wifi_ready();                              /* READY, then WIFI_UP */
+    assert(led_wifi && !led_rx && !led_tx);
+    leds_clear();
+    request(0x02, 1, 0, "p", 1);               /* PING */
+    assert(led_wifi && !led_rx && !led_tx);
+
+    leds_clear();
+    assert(send(client, "z", 1, 0) == 1);      /* the DB9 still receives */
+    SDL_Delay(20);
+    tick();
+    assert(led_rx && !led_tx);
+    close(client);
+    stop();
+    puts("leds: ok");
+}
+
 static void test_no_network_saved(void) {
     start("");
     ctl(33);
@@ -599,6 +651,7 @@ int main(void) {
     test_dns();
     test_listen();
     test_udp();
+    test_leds();
     test_no_network_saved();
     test_autojoin_off();
     return 0;

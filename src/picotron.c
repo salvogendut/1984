@@ -20,7 +20,6 @@ void picotron_rx_put(Picotron *p, const u8 *bytes, size_t n) {
         if (!picotron_rx_free(p)) { p->rx_dropped += (u32)(n - i); break; }
         p->rx[p->rx_head++ & QMASK] = bytes[i];
     }
-    if (n) leds_ping_split(LED_PICOTRON, false);
 }
 
 bool picotron_tx_get(Picotron *p, u8 *out) {
@@ -115,8 +114,11 @@ void picotron_write(Picotron *p, u8 lo, u8 val) {
     if (!(lo & 1)) {
         if (tx_count(p) == PICOTRON_QUEUE) { p->tx_dropped++; return; }
         p->tx[p->tx_head++ & QMASK] = val;
-        leds_ping_split(LED_PICOTRON, true);
-        if (p->wifi) pnet_pump(p->net, p);
+        /* An RS232 byte lights TX when it leaves on the DB9 (poll_line). */
+        if (p->wifi) {
+            leds_ping(LED_PICOTRON_WIFI);
+            pnet_pump(p->net, p);
+        }
         return;
     }
     if (val == 0) {
@@ -148,7 +150,11 @@ void picotron_write(Picotron *p, u8 lo, u8 val) {
 
 /* DB9 <-> host. Host bytes wait in the PTY or socket until the queue has
  * room; CPC bytes wait in the queue until the host takes them. With no TCP
- * client connected the line is unplugged and CPC bytes are lost. */
+ * client connected the line is unplugged and CPC bytes are lost.
+ *
+ * The split LED follows the DB9 wire, as the board's TX/RX LEDs follow the
+ * UART: control replies never light it, and the UART still transmits (and
+ * lights TX) with nothing plugged in. */
 static void poll_line(Picotron *p) {
     u8 buf[512];
     for (;;) {
@@ -157,8 +163,10 @@ static void poll_line(Picotron *p) {
         size_t n = serial_host_read(&p->line, buf, room < sizeof(buf) ? room : sizeof(buf));
         if (!n) break;
         picotron_rx_put(p, buf, n);
+        leds_ping_split(LED_PICOTRON, false);
     }
     if (!serial_host_connected(&p->line)) {
+        if (tx_count(p)) leds_ping_split(LED_PICOTRON, true);
         p->tx_tail = p->tx_head;
         return;
     }
@@ -174,10 +182,11 @@ static void poll_line(Picotron *p) {
 }
 
 /* While PerryNet is selected the DB9 is not routed anywhere: the UART
- * still receives, and the bytes are lost. */
+ * still receives (and lights RX), and the bytes are lost. */
 static void discard_line(Picotron *p) {
     u8 buf[512];
-    while (serial_host_read(&p->line, buf, sizeof(buf))) { }
+    while (serial_host_read(&p->line, buf, sizeof(buf)))
+        leds_ping_split(LED_PICOTRON, false);
 }
 
 void picotron_poll(Picotron *p) {
