@@ -36,6 +36,17 @@ static void test_disk_autostart_round_trip(void) {
     cfg.joystick_hidapi = false;
     cfg.powergraph_v9990 = true;
     cfg.powergraph_video_source = CPC_VIDEO_SOURCE_POWERGRAPH;
+    assert(!cfg.picotron);
+    assert(!strcmp(cfg.picotron_backend, "pty"));
+    assert(cfg.picotron_tcp_port == 4002);
+    assert(!strcmp(cfg.picotron_ssid, "1984"));
+    assert(cfg.picotron_autojoin);
+    cfg.picotron_autojoin = false;
+    cfg.picotron = true;
+    snprintf(cfg.picotron_backend, sizeof(cfg.picotron_backend), "tcp");
+    cfg.picotron_tcp_port = 4123;
+    snprintf(cfg.picotron_pty_link, sizeof(cfg.picotron_pty_link), "/tmp/picotron.pty");
+    snprintf(cfg.picotron_ssid, sizeof(cfg.picotron_ssid), "Lab Net");
     assert(config_disk_autostart_find(&cfg, disk_a) == NULL);
     assert(config_disk_autostart_set(&cfg, disk_a, 0, "OLD.BAS") == 1);
     assert(config_disk_autostart_set(&cfg, disk_a, 0, "game.bas") == 1);
@@ -52,6 +63,12 @@ static void test_disk_autostart_round_trip(void) {
     assert(loaded.powergraph_v9990);
     assert(loaded.powergraph_video_source ==
            CPC_VIDEO_SOURCE_POWERGRAPH);
+    assert(loaded.picotron);
+    assert(!strcmp(loaded.picotron_backend, "tcp"));
+    assert(loaded.picotron_tcp_port == 4123);
+    assert(!strcmp(loaded.picotron_pty_link, "/tmp/picotron.pty"));
+    assert(!strcmp(loaded.picotron_ssid, "Lab Net"));
+    assert(!loaded.picotron_autojoin);
     assert(loaded.disk_autostart_count == 2);
     const ConfigDiskAutostart *entry =
         config_disk_autostart_find(&loaded, disk_a);

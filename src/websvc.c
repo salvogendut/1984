@@ -420,6 +420,7 @@ static void session_destroy(Session *s) {
     session_release_input(s);
     usifac_shutdown(&s->cpc.usifac);
     perryfi_shutdown(&s->cpc.perryfi);
+    picotron_shutdown(&s->cpc.picotron);
     gifcap_close(s->enc);
     paste_free(&s->paste);
     cpc_destroy(&s->cpc);
@@ -460,6 +461,9 @@ static void session_idle_sweep(uint64_t now) {
  * uploaded 1984.conf for a rebuild). Returns false on cpc_init failure. */
 static bool session_build(Session *s, Config *cfg) {
     s->cfg = *cfg;
+    /* The PICOTRON opens host sockets for the CPC; an anonymous web
+     * session must not reach the host's network through it. */
+    s->cfg.picotron = false;
     if (cpc_build_from_config(&s->cpc, &s->cfg) < 0) return false;
     paste_init(&s->paste);
     s->enc = gifcap_open_mem(CPC_SCREEN_W, CPC_SCREEN_H,
@@ -741,6 +745,7 @@ static bool rebuild_from_config_file(Session *s, const char *path) {
     session_release_input(s);
     usifac_shutdown(&s->cpc.usifac);
     perryfi_shutdown(&s->cpc.perryfi);
+    picotron_shutdown(&s->cpc.picotron);
     gifcap_close(s->enc);
     paste_free(&s->paste);
     cpc_destroy(&s->cpc);

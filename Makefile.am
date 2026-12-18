@@ -37,6 +37,9 @@ dist_man1_MANS = 1984.1
 	src/ch376.c \
 	src/usifac.c \
 	src/perryfi.c \
+	src/serial_host.c \
+	src/picotron.c \
+	src/picotron_net.c \
 	src/symbols.c \
 	src/gifcap.c \
 	src/ffmpeg_gif.c \
@@ -113,6 +116,9 @@ noinst_HEADERS = \
 	src/types.h \
 	src/usifac.h \
 	src/perryfi.h \
+	src/serial_host.h \
+	src/picotron.h \
+	src/picotron_net.h \
 	src/v9990.h \
 	src/z80.h \
 	src/z80dis.h

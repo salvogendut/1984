@@ -13,6 +13,7 @@
 #include "printer.h"
 #include "usifac.h"
 #include "perryfi.h"
+#include "picotron.h"
 #include "leds.h"
 #include <emscripten.h>
 
@@ -181,3 +182,16 @@ void perryfi_poll(Perryfi *p) { (void)p; }
 bool perryfi_rx_pop(Perryfi *p, u8 *out) { (void)p; (void)out; return false; }
 bool perryfi_tx_push(Perryfi *p, u8 b) { (void)p; (void)b; return false; }
 bool perryfi_rx_has(const Perryfi *p) { (void)p; return false; }
+
+/* ---- picotron (needs host PTYs and sockets) ---- */
+void picotron_init(Picotron *p, bool enable, const char *backend, int tcp_port,
+                   const char *pty_link, const char *ssid, bool autojoin) {
+    (void)enable; (void)backend; (void)tcp_port; (void)pty_link; (void)ssid; (void)autojoin;
+    p->present = false;
+    p->net = NULL;
+}
+void picotron_shutdown(Picotron *p) { p->present = false; }
+void picotron_reset(Picotron *p) { (void)p; }
+u8 picotron_read(Picotron *p, u8 lo) { (void)p; (void)lo; return 0xFF; }
+void picotron_write(Picotron *p, u8 lo, u8 val) { (void)p; (void)lo; (void)val; }
+void picotron_poll(Picotron *p) { (void)p; }

@@ -136,16 +136,18 @@ am_1984_OBJECTS = src/1984-config.$(OBJEXT) \
 	src/1984-fat.$(OBJEXT) src/1984-real_tape.$(OBJEXT) \
 	src/1984-remu.$(OBJEXT) src/1984-ch376.$(OBJEXT) \
 	src/1984-usifac.$(OBJEXT) src/1984-perryfi.$(OBJEXT) \
-	src/1984-symbols.$(OBJEXT) src/1984-gifcap.$(OBJEXT) \
-	src/1984-ffmpeg_gif.$(OBJEXT) src/1984-webmcap.$(OBJEXT) \
-	src/1984-webgui.$(OBJEXT) src/1984-websvc.$(OBJEXT) \
-	src/1984-host_mount.$(OBJEXT) src/1984-leds.$(OBJEXT) \
-	src/1984-m4.$(OBJEXT) src/1984-symbnet.$(OBJEXT) \
-	src/1984-symbos_trace.$(OBJEXT) src/1984-mouse.$(OBJEXT) \
-	src/1984-n4c_stack.$(OBJEXT) src/1984-notify.$(OBJEXT) \
-	src/1984-pilot.$(OBJEXT) src/1984-snapshot.$(OBJEXT) \
-	src/1984-tap.$(OBJEXT) src/1984-tape.$(OBJEXT) \
-	src/1984-v9990.$(OBJEXT) src/1984-z80.$(OBJEXT)
+	src/1984-serial_host.$(OBJEXT) src/1984-picotron.$(OBJEXT) \
+	src/1984-picotron_net.$(OBJEXT) src/1984-symbols.$(OBJEXT) \
+	src/1984-gifcap.$(OBJEXT) src/1984-ffmpeg_gif.$(OBJEXT) \
+	src/1984-webmcap.$(OBJEXT) src/1984-webgui.$(OBJEXT) \
+	src/1984-websvc.$(OBJEXT) src/1984-host_mount.$(OBJEXT) \
+	src/1984-leds.$(OBJEXT) src/1984-m4.$(OBJEXT) \
+	src/1984-symbnet.$(OBJEXT) src/1984-symbos_trace.$(OBJEXT) \
+	src/1984-mouse.$(OBJEXT) src/1984-n4c_stack.$(OBJEXT) \
+	src/1984-notify.$(OBJEXT) src/1984-pilot.$(OBJEXT) \
+	src/1984-snapshot.$(OBJEXT) src/1984-tap.$(OBJEXT) \
+	src/1984-tape.$(OBJEXT) src/1984-v9990.$(OBJEXT) \
+	src/1984-z80.$(OBJEXT)
 1984_OBJECTS = $(am_1984_OBJECTS)
 am__DEPENDENCIES_1 =
 1984_LINK = $(CCLD) $(1984_CFLAGS) $(CFLAGS) $(AM_LDFLAGS) $(LDFLAGS) \
@@ -181,11 +183,13 @@ am__depfiles_remade = src/$(DEPDIR)/1984-amx.Po \
 	src/$(DEPDIR)/1984-mouse.Po src/$(DEPDIR)/1984-n4c_stack.Po \
 	src/$(DEPDIR)/1984-net4cpc.Po src/$(DEPDIR)/1984-notify.Po \
 	src/$(DEPDIR)/1984-overlay.Po src/$(DEPDIR)/1984-paste.Po \
-	src/$(DEPDIR)/1984-perryfi.Po src/$(DEPDIR)/1984-pilot.Po \
+	src/$(DEPDIR)/1984-perryfi.Po src/$(DEPDIR)/1984-picotron.Po \
+	src/$(DEPDIR)/1984-picotron_net.Po src/$(DEPDIR)/1984-pilot.Po \
 	src/$(DEPDIR)/1984-ppi.Po src/$(DEPDIR)/1984-printer.Po \
 	src/$(DEPDIR)/1984-psg.Po src/$(DEPDIR)/1984-real_tape.Po \
 	src/$(DEPDIR)/1984-remu.Po src/$(DEPDIR)/1984-rtc.Po \
 	src/$(DEPDIR)/1984-screen_text.Po \
+	src/$(DEPDIR)/1984-serial_host.Po \
 	src/$(DEPDIR)/1984-snapshot.Po src/$(DEPDIR)/1984-symbnet.Po \
 	src/$(DEPDIR)/1984-symbols.Po \
 	src/$(DEPDIR)/1984-symbos_trace.Po src/$(DEPDIR)/1984-tap.Po \
@@ -447,6 +451,9 @@ dist_man1_MANS = 1984.1
 	src/ch376.c \
 	src/usifac.c \
 	src/perryfi.c \
+	src/serial_host.c \
+	src/picotron.c \
+	src/picotron_net.c \
 	src/symbols.c \
 	src/gifcap.c \
 	src/ffmpeg_gif.c \
@@ -523,6 +530,9 @@ noinst_HEADERS = \
 	src/types.h \
 	src/usifac.h \
 	src/perryfi.h \
+	src/serial_host.h \
+	src/picotron.h \
+	src/picotron_net.h \
 	src/v9990.h \
 	src/z80.h \
 	src/z80dis.h
@@ -741,6 +751,12 @@ src/1984-usifac.$(OBJEXT): src/$(am__dirstamp) \
 	src/$(DEPDIR)/$(am__dirstamp)
 src/1984-perryfi.$(OBJEXT): src/$(am__dirstamp) \
 	src/$(DEPDIR)/$(am__dirstamp)
+src/1984-serial_host.$(OBJEXT): src/$(am__dirstamp) \
+	src/$(DEPDIR)/$(am__dirstamp)
+src/1984-picotron.$(OBJEXT): src/$(am__dirstamp) \
+	src/$(DEPDIR)/$(am__dirstamp)
+src/1984-picotron_net.$(OBJEXT): src/$(am__dirstamp) \
+	src/$(DEPDIR)/$(am__dirstamp)
 src/1984-symbols.$(OBJEXT): src/$(am__dirstamp) \
 	src/$(DEPDIR)/$(am__dirstamp)
 src/1984-gifcap.$(OBJEXT): src/$(am__dirstamp) \
@@ -825,6 +841,8 @@ include src/$(DEPDIR)/1984-notify.Po # am--include-marker
 include src/$(DEPDIR)/1984-overlay.Po # am--include-marker
 include src/$(DEPDIR)/1984-paste.Po # am--include-marker
 include src/$(DEPDIR)/1984-perryfi.Po # am--include-marker
+include src/$(DEPDIR)/1984-picotron.Po # am--include-marker
+include src/$(DEPDIR)/1984-picotron_net.Po # am--include-marker
 include src/$(DEPDIR)/1984-pilot.Po # am--include-marker
 include src/$(DEPDIR)/1984-ppi.Po # am--include-marker
 include src/$(DEPDIR)/1984-printer.Po # am--include-marker
@@ -833,6 +851,7 @@ include src/$(DEPDIR)/1984-real_tape.Po # am--include-marker
 include src/$(DEPDIR)/1984-remu.Po # am--include-marker
 include src/$(DEPDIR)/1984-rtc.Po # am--include-marker
 include src/$(DEPDIR)/1984-screen_text.Po # am--include-marker
+include src/$(DEPDIR)/1984-serial_host.Po # am--include-marker
 include src/$(DEPDIR)/1984-snapshot.Po # am--include-marker
 include src/$(DEPDIR)/1984-symbnet.Po # am--include-marker
 include src/$(DEPDIR)/1984-symbols.Po # am--include-marker
@@ -1330,6 +1349,48 @@ src/1984-perryfi.obj: src/perryfi.c
 #	$(AM_V_CC)source='src/perryfi.c' object='src/1984-perryfi.obj' libtool=no \
 #	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) \
 #	$(AM_V_CC_no)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(1984_CFLAGS) $(CFLAGS) -c -o src/1984-perryfi.obj `if test -f 'src/perryfi.c'; then $(CYGPATH_W) 'src/perryfi.c'; else $(CYGPATH_W) '$(srcdir)/src/perryfi.c'; fi`
+
+src/1984-serial_host.o: src/serial_host.c
+	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(1984_CFLAGS) $(CFLAGS) -MT src/1984-serial_host.o -MD -MP -MF src/$(DEPDIR)/1984-serial_host.Tpo -c -o src/1984-serial_host.o `test -f 'src/serial_host.c' || echo '$(srcdir)/'`src/serial_host.c
+	$(AM_V_at)$(am__mv) src/$(DEPDIR)/1984-serial_host.Tpo src/$(DEPDIR)/1984-serial_host.Po
+#	$(AM_V_CC)source='src/serial_host.c' object='src/1984-serial_host.o' libtool=no \
+#	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) \
+#	$(AM_V_CC_no)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(1984_CFLAGS) $(CFLAGS) -c -o src/1984-serial_host.o `test -f 'src/serial_host.c' || echo '$(srcdir)/'`src/serial_host.c
+
+src/1984-serial_host.obj: src/serial_host.c
+	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(1984_CFLAGS) $(CFLAGS) -MT src/1984-serial_host.obj -MD -MP -MF src/$(DEPDIR)/1984-serial_host.Tpo -c -o src/1984-serial_host.obj `if test -f 'src/serial_host.c'; then $(CYGPATH_W) 'src/serial_host.c'; else $(CYGPATH_W) '$(srcdir)/src/serial_host.c'; fi`
+	$(AM_V_at)$(am__mv) src/$(DEPDIR)/1984-serial_host.Tpo src/$(DEPDIR)/1984-serial_host.Po
+#	$(AM_V_CC)source='src/serial_host.c' object='src/1984-serial_host.obj' libtool=no \
+#	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) \
+#	$(AM_V_CC_no)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(1984_CFLAGS) $(CFLAGS) -c -o src/1984-serial_host.obj `if test -f 'src/serial_host.c'; then $(CYGPATH_W) 'src/serial_host.c'; else $(CYGPATH_W) '$(srcdir)/src/serial_host.c'; fi`
+
+src/1984-picotron.o: src/picotron.c
+	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(1984_CFLAGS) $(CFLAGS) -MT src/1984-picotron.o -MD -MP -MF src/$(DEPDIR)/1984-picotron.Tpo -c -o src/1984-picotron.o `test -f 'src/picotron.c' || echo '$(srcdir)/'`src/picotron.c
+	$(AM_V_at)$(am__mv) src/$(DEPDIR)/1984-picotron.Tpo src/$(DEPDIR)/1984-picotron.Po
+#	$(AM_V_CC)source='src/picotron.c' object='src/1984-picotron.o' libtool=no \
+#	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) \
+#	$(AM_V_CC_no)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(1984_CFLAGS) $(CFLAGS) -c -o src/1984-picotron.o `test -f 'src/picotron.c' || echo '$(srcdir)/'`src/picotron.c
+
+src/1984-picotron.obj: src/picotron.c
+	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(1984_CFLAGS) $(CFLAGS) -MT src/1984-picotron.obj -MD -MP -MF src/$(DEPDIR)/1984-picotron.Tpo -c -o src/1984-picotron.obj `if test -f 'src/picotron.c'; then $(CYGPATH_W) 'src/picotron.c'; else $(CYGPATH_W) '$(srcdir)/src/picotron.c'; fi`
+	$(AM_V_at)$(am__mv) src/$(DEPDIR)/1984-picotron.Tpo src/$(DEPDIR)/1984-picotron.Po
+#	$(AM_V_CC)source='src/picotron.c' object='src/1984-picotron.obj' libtool=no \
+#	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) \
+#	$(AM_V_CC_no)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(1984_CFLAGS) $(CFLAGS) -c -o src/1984-picotron.obj `if test -f 'src/picotron.c'; then $(CYGPATH_W) 'src/picotron.c'; else $(CYGPATH_W) '$(srcdir)/src/picotron.c'; fi`
+
+src/1984-picotron_net.o: src/picotron_net.c
+	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(1984_CFLAGS) $(CFLAGS) -MT src/1984-picotron_net.o -MD -MP -MF src/$(DEPDIR)/1984-picotron_net.Tpo -c -o src/1984-picotron_net.o `test -f 'src/picotron_net.c' || echo '$(srcdir)/'`src/picotron_net.c
+	$(AM_V_at)$(am__mv) src/$(DEPDIR)/1984-picotron_net.Tpo src/$(DEPDIR)/1984-picotron_net.Po
+#	$(AM_V_CC)source='src/picotron_net.c' object='src/1984-picotron_net.o' libtool=no \
+#	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) \
+#	$(AM_V_CC_no)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(1984_CFLAGS) $(CFLAGS) -c -o src/1984-picotron_net.o `test -f 'src/picotron_net.c' || echo '$(srcdir)/'`src/picotron_net.c
+
+src/1984-picotron_net.obj: src/picotron_net.c
+	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(1984_CFLAGS) $(CFLAGS) -MT src/1984-picotron_net.obj -MD -MP -MF src/$(DEPDIR)/1984-picotron_net.Tpo -c -o src/1984-picotron_net.obj `if test -f 'src/picotron_net.c'; then $(CYGPATH_W) 'src/picotron_net.c'; else $(CYGPATH_W) '$(srcdir)/src/picotron_net.c'; fi`
+	$(AM_V_at)$(am__mv) src/$(DEPDIR)/1984-picotron_net.Tpo src/$(DEPDIR)/1984-picotron_net.Po
+#	$(AM_V_CC)source='src/picotron_net.c' object='src/1984-picotron_net.obj' libtool=no \
+#	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) \
+#	$(AM_V_CC_no)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(1984_CFLAGS) $(CFLAGS) -c -o src/1984-picotron_net.obj `if test -f 'src/picotron_net.c'; then $(CYGPATH_W) 'src/picotron_net.c'; else $(CYGPATH_W) '$(srcdir)/src/picotron_net.c'; fi`
 
 src/1984-symbols.o: src/symbols.c
 	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(1984_CFLAGS) $(CFLAGS) -MT src/1984-symbols.o -MD -MP -MF src/$(DEPDIR)/1984-symbols.Tpo -c -o src/1984-symbols.o `test -f 'src/symbols.c' || echo '$(srcdir)/'`src/symbols.c
@@ -2198,6 +2259,8 @@ distclean: distclean-am
 	-rm -f src/$(DEPDIR)/1984-overlay.Po
 	-rm -f src/$(DEPDIR)/1984-paste.Po
 	-rm -f src/$(DEPDIR)/1984-perryfi.Po
+	-rm -f src/$(DEPDIR)/1984-picotron.Po
+	-rm -f src/$(DEPDIR)/1984-picotron_net.Po
 	-rm -f src/$(DEPDIR)/1984-pilot.Po
 	-rm -f src/$(DEPDIR)/1984-ppi.Po
 	-rm -f src/$(DEPDIR)/1984-printer.Po
@@ -2206,6 +2269,7 @@ distclean: distclean-am
 	-rm -f src/$(DEPDIR)/1984-remu.Po
 	-rm -f src/$(DEPDIR)/1984-rtc.Po
 	-rm -f src/$(DEPDIR)/1984-screen_text.Po
+	-rm -f src/$(DEPDIR)/1984-serial_host.Po
 	-rm -f src/$(DEPDIR)/1984-snapshot.Po
 	-rm -f src/$(DEPDIR)/1984-symbnet.Po
 	-rm -f src/$(DEPDIR)/1984-symbols.Po
@@ -2303,6 +2367,8 @@ maintainer-clean: maintainer-clean-am
 	-rm -f src/$(DEPDIR)/1984-overlay.Po
 	-rm -f src/$(DEPDIR)/1984-paste.Po
 	-rm -f src/$(DEPDIR)/1984-perryfi.Po
+	-rm -f src/$(DEPDIR)/1984-picotron.Po
+	-rm -f src/$(DEPDIR)/1984-picotron_net.Po
 	-rm -f src/$(DEPDIR)/1984-pilot.Po
 	-rm -f src/$(DEPDIR)/1984-ppi.Po
 	-rm -f src/$(DEPDIR)/1984-printer.Po
@@ -2311,6 +2377,7 @@ maintainer-clean: maintainer-clean-am
 	-rm -f src/$(DEPDIR)/1984-remu.Po
 	-rm -f src/$(DEPDIR)/1984-rtc.Po
 	-rm -f src/$(DEPDIR)/1984-screen_text.Po
+	-rm -f src/$(DEPDIR)/1984-serial_host.Po
 	-rm -f src/$(DEPDIR)/1984-snapshot.Po
 	-rm -f src/$(DEPDIR)/1984-symbnet.Po
 	-rm -f src/$(DEPDIR)/1984-symbols.Po

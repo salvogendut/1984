@@ -335,6 +335,8 @@ static void apply_led_enables(const Config *cfg) {
     leds_set_enabled(LED_M4,  mx4 && cfg->m4);
     leds_set_enabled(LED_NET, mx4 && cfg->net4cpc);
     leds_set_enabled(LED_USIFAC, mx4 && cfg->usifac);
+    leds_set_enabled(LED_PICOTRON, mx4 && cfg->picotron);
+    leds_set_enabled(LED_PICOTRON_WIFI, mx4 && cfg->picotron);
     /* Printer is gated on the MX4 expansion bus (parallel port wired
      * through the MX4 connector in this emulator). */
     leds_set_enabled(LED_PRINTER, mx4);
@@ -1434,6 +1436,16 @@ int main(int argc, char *argv[]) {
                 ch376_open(storage, cfg.albireo_image);
             }
             ch376_disable_disk_read = cfg.albireo_disable_disk_read ? 1 : 0;
+            /* PICOTRON shares the USIfAC's ports and wins over it. */
+            if (cfg.picotron && cfg.usifac) {
+                cfg.usifac = false;
+                cfg.perryfi = false;
+            }
+            picotron_shutdown(&cpc.picotron);
+            picotron_init(&cpc.picotron, cfg.mx4 && cfg.picotron,
+                          cfg.picotron_backend, cfg.picotron_tcp_port,
+                          cfg.picotron_pty_link, cfg.picotron_ssid,
+                          cfg.picotron_autojoin);
             usifac_shutdown(&cpc.usifac);
             usifac_init(&cpc.usifac, cfg.mx4 && cfg.usifac,
                         cfg.usifac_backend, cfg.usifac_tcp_port,
@@ -1480,6 +1492,7 @@ int main(int argc, char *argv[]) {
         net4cpc_poll();
         usifac_poll(&cpc.usifac);
         perryfi_poll(&cpc.perryfi);
+        picotron_poll(&cpc.picotron);
         webgui_poll();
         printer_tick(&cpc.printer);
         real_tape_pump(&cpc.real_tape);
@@ -1769,6 +1782,7 @@ int main(int argc, char *argv[]) {
     webgui_stop();
     printer_shutdown(&cpc.printer);
     perryfi_shutdown(&cpc.perryfi);
+    picotron_shutdown(&cpc.picotron);
     overlay_quit(&overlay);
     cpc_destroy(&cpc);
     SDL_Quit();

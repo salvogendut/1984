@@ -355,6 +355,8 @@ Implemented CH376 commands: `GET_IC_VER`, `RESET_ALL`, `CHECK_EXIST`, `SET_USB_M
 
 **USIfAC PTY link** (Advanced → USIfAC PTY link): optional stable host-side symlink pointing at the live `/dev/pts/N` slave, so external tools (minicom, `tools/pty_modem.py`, custom scripts) can reconnect at a fixed path across launches without chasing the randomised pts number. Press Enter on the row to open an inline text editor seeded with the current value (empty if none); type the path (e.g. `/tmp/usifac.pty`), Enter to commit, Esc to cancel, Backspace to delete a character, Delete to clear the buffer. Committing an empty buffer removes the alias. The link is recreated on every USIfAC re-init and removed on shutdown (only if it still points at the slave we created). PTY backend only; ignored on Windows. Sets `usifac_pty_link=` in the `[hardware]` section of the config.
 
+**PICOTRON/232/W** (Extensions → PICOTRON/232/W): fits the PICOTRON/232/W serial and Wi-Fi card on the USIfAC's ports, `&FBD0` data and `&FBD1` status/control. It needs MX4. The card behaves as the board does with firmware 1.0.0. Speed changes answer `SPEED:<baud>` in the receive stream. Controls 31/34 report identity and mode, and controls 32/33 select the DB9 or PerryNet v1 Wi-Fi. The DB9 goes to a host PTY or a localhost TCP port. Wi-Fi is simulated: the board joins its saved network (`picotron_ssid`, default `1984`) two seconds after power-up. DNS, TCP and UDP then use the host's own network, and TCP listeners accept on `127.0.0.1` only. While the card runs, the row shows the selected stream and the Wi-Fi state. Turning it on takes out the USIfAC and the Wi-Fi Modem, and turning the USIfAC on takes it out. **PICOTRON DB9** switches the DB9 between PTY and TCP. The card is not available on Windows and is always off in `--web` sessions. See [docs/PICOTRON.md](docs/PICOTRON.md).
+
 **Printer** (Extensions → Printer): captures parallel-printer output from the CPC's Centronics port (`&EFxx`) into timestamped PDFs on the host. Enter on the row pops a folder picker; the chosen directory persists across runs (`pdf_printer_dir` in `1984.conf`). Each printed page comes out as `1984-print-YYYYMMDD-HHMMSS.pdf` written ~2 seconds after the last byte (idle-finalise so the file is openable mid-job). `PRINT #8` / `LIST #8` / CP/M `LST:` / AMSDOS `|PRINTER` all route here automatically. Cairo is required for capture (`./configure --without-cairo` falls back to a no-op so the port is still decoded). The printer is gated on MX4 — disable the expansion bus and the row reads `[needs MX4]`.
 
 **Printer mode** (Advanced → Printer mode): cycles the captured output between `PDF file` (kept in the directory above) and `Real printer (CUPS lp)`, which spools each finalised page to the host's default CUPS printer via `lp`. When 1984 runs inside a sandboxed environment, the spooler tries `distrobox-host-exec lp` and `flatpak-spawn --host lp` before falling back to plain `lp` so the host's CUPS stack is reachable without installing `cups-client` in the container. Sink changes take effect on the next character.
@@ -453,6 +455,12 @@ usifac_backend=pty   # "pty" exposes /dev/pts/N; "tcp" listens on localhost
 usifac_tcp_port=4001 # TCP listen port when backend=tcp
 usifac_pty_link=     # optional stable symlink to /dev/pts/N (PTY backend only)
 perryfi=false        # PerryFi Wi-Fi AT-modem (gated on usifac=true)
+picotron=false       # PICOTRON/232/W RS232 + Wi-Fi card (ports &FBD0/&FBD1; turns usifac off)
+picotron_backend=pty # DB9: "pty" exposes /dev/pts/N; "tcp" listens on localhost
+picotron_tcp_port=4002
+picotron_pty_link=   # optional stable symlink to the DB9's /dev/pts/N
+picotron_ssid=1984   # network the board has saved; empty = none
+picotron_autojoin=true # join it at power-up; false waits for a PerryNet WIFI_CONNECT
 
 [display]
 scale=1           # 1, 2, 3, or 4 — window starts at 768·scale × (576·scale + LED bar)
