@@ -5,6 +5,14 @@
  * PerryNet frames against real loopback sockets. */
 #define _DEFAULT_SOURCE
 #define _POSIX_C_SOURCE 200809L
+/* _POSIX_C_SOURCE hides INADDR_LOOPBACK on Darwin and the BSDs unless
+ * their own interfaces are asked for too, as in src/picotron_net.c. */
+#if defined(__APPLE__)
+#define _DARWIN_C_SOURCE 1
+#endif
+#if defined(__FreeBSD__) || defined(__DragonFly__) || defined(__OpenBSD__) || defined(__NetBSD__)
+#define __BSD_VISIBLE 1
+#endif
 #include <assert.h>
 #include <errno.h>
 #include <fcntl.h>
