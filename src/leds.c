@@ -18,6 +18,7 @@ static const LedPalette palette[LED_COUNT] = {
     [LED_USIFAC] = { 0 },   /* Split LED renders both halves; entries unused. */
     [LED_M4]     = { 0 },   /* Triple LED renders three segments; entries unused. */
     [LED_PRINTER]= { 70, 50, 18,  255, 200,  90 },   /* warm amber */
+    [LED_PICOTRON] = { 0 }, /* Split LED, drawn like LED_USIFAC. */
 };
 
 /* Idle/active colours for the split-LED halves (USIfAC RS232). The left
@@ -56,6 +57,7 @@ static const char *led_label(LedId id) {
     case LED_USIFAC:  return "USIfAC";
     case LED_M4:      return "M4";
     case LED_PRINTER: return "Printer";
+    case LED_PICOTRON: return "PICOTRON";
     case LED_COUNT:   break;
     }
     return "";
@@ -113,11 +115,13 @@ static void update_hover(int x, int y, int w, int h) {
                     "M4 power", "M4 disk", "M4 net"
                 };
                 set_hover_label(labels[seg], cx + seg * seg_w, seg_w, y);
-            } else if (i == LED_USIFAC) {
+            } else if (i == LED_USIFAC || i == LED_PICOTRON) {
                 int half_w = this_w / 2;
                 bool tx = (g_mouse_x - cx) >= half_w;
-                set_hover_label(tx ? "USIfAC TX" : "USIfAC RX",
-                                cx + (tx ? half_w : 0), half_w, y);
+                char label[32];
+                snprintf(label, sizeof(label), "%s %s",
+                         led_label((LedId)i), tx ? "TX" : "RX");
+                set_hover_label(label, cx + (tx ? half_w : 0), half_w, y);
             } else {
                 set_hover_label(led_label((LedId)i), cx, this_w, y);
             }
@@ -218,7 +222,7 @@ void leds_render(SDL_Renderer *r, int x, int y, int w, int h) {
             }
             SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
             SDL_RenderRect(r, &led);
-        } else if (i == LED_USIFAC) {
+        } else if (i == LED_USIFAC || i == LED_PICOTRON) {
             /* Split LED: left half red (RX), right half green (TX). Same
              * outer footprint as a normal LED so the bar layout is
              * unchanged. */

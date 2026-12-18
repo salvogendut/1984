@@ -27,6 +27,7 @@ typedef enum {
     LED_USIFAC,    /* Split red/green: left half = RX, right half = TX. */
     LED_M4,        /* Triple-segment, 1.5× width: blue=power, red=disk, white=net. */
     LED_PRINTER,   /* Centronics parallel printer activity (port 0xEFxx). */
+    LED_PICOTRON,  /* Split red/green like LED_USIFAC: RX, then TX. */
     LED_COUNT
 } LedId;
 
@@ -37,7 +38,7 @@ void leds_set_enabled(LedId id, bool enabled);
 void leds_ping(LedId id);
 
 /* Signal one frame of activity for the RX or TX half of a split LED.
- * Currently only LED_USIFAC is split. Calling with tx=false lights the
+ * LED_USIFAC and LED_PICOTRON are split. Calling with tx=false lights the
  * red (RX) half; tx=true lights the green (TX) half. */
 void leds_ping_split(LedId id, bool tx);
 

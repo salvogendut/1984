@@ -217,6 +217,12 @@ void config_defaults(Config *cfg) {
     cfg->usifac_tcp_port = 4001;
     cfg->usifac_pty_link[0] = '\0';
     cfg->perryfi = false;
+    cfg->picotron = false;
+    snprintf(cfg->picotron_backend, sizeof(cfg->picotron_backend), "pty");
+    cfg->picotron_tcp_port = 4002;
+    cfg->picotron_pty_link[0] = '\0';
+    snprintf(cfg->picotron_ssid, sizeof(cfg->picotron_ssid), "1984");
+    cfg->picotron_autojoin = true;
     cfg->audio_volume    = 80;
     cfg->audio_stereo_sep = 0;
     cfg->real_tape_mode = REAL_TAPE_OFF;
@@ -519,6 +525,17 @@ static void config_create_default(const char *path) {
         "usifac_pty_link=\n"
         "# PerryFi Wi-Fi AT-modem (gated on usifac=true).\n"
         "perryfi=false\n"
+        "# PICOTRON/232/W: RS232 + PerryNet Wi-Fi on &FBD0/D1 (needs mx4=true;\n"
+        "# turns usifac off, the two cards share ports). The DB9 goes to a PTY or\n"
+        "# a localhost TCP port; picotron_ssid is the network the board has\n"
+        "# saved (empty = none). Wi-Fi reaches the host's own network.\n"
+        "picotron=false\n"
+        "picotron_backend=pty\n"
+        "picotron_tcp_port=4002\n"
+        "picotron_pty_link=\n"
+        "picotron_ssid=1984\n"
+        "# false: Wi-Fi waits for a PerryNet WIFI_CONNECT (as with sysinst autojoin off)\n"
+        "picotron_autojoin=true\n"
         "net4cpc=false\n"
         "net4cpc_tap=false\n"
         "net4cpc_tap_host_ip=10.0.0.1\n"
@@ -833,6 +850,32 @@ int config_load_from(Config *cfg, const char *path_override) {
             } else if (!strcmp(key, "perryfi")) {
                 if (parse_bool(val, &b)) cfg->perryfi = b;
                 else { fprintf(stderr, "1984.conf:%d: perryfi must be true/false\n", lineno); rc = -1; }
+            } else if (!strcmp(key, "picotron")) {
+                if (parse_bool(val, &b)) cfg->picotron = b;
+                else { fprintf(stderr, "1984.conf:%d: picotron must be true/false\n", lineno); rc = -1; }
+            } else if (!strcmp(key, "picotron_backend")) {
+                if (strcmp(val, "pty") && strcmp(val, "tcp")) {
+                    fprintf(stderr, "1984.conf:%d: picotron_backend must be 'pty' or 'tcp' (got '%s')\n", lineno, val);
+                    rc = -1;
+                } else {
+                    snprintf(cfg->picotron_backend, sizeof(cfg->picotron_backend), "%s", val);
+                }
+            } else if (!strcmp(key, "picotron_tcp_port")) {
+                int p = atoi(val);
+                if (p > 0 && p < 65536) cfg->picotron_tcp_port = p;
+                else { fprintf(stderr, "1984.conf:%d: picotron_tcp_port must be 1..65535\n", lineno); rc = -1; }
+            } else if (!strcmp(key, "picotron_pty_link")) {
+                snprintf(cfg->picotron_pty_link, sizeof(cfg->picotron_pty_link), "%s", val);
+            } else if (!strcmp(key, "picotron_ssid")) {
+                if (strlen(val) > 32) {
+                    fprintf(stderr, "1984.conf:%d: picotron_ssid is longer than 32 characters\n", lineno);
+                    rc = -1;
+                } else {
+                    snprintf(cfg->picotron_ssid, sizeof(cfg->picotron_ssid), "%s", val);
+                }
+            } else if (!strcmp(key, "picotron_autojoin")) {
+                if (parse_bool(val, &b)) cfg->picotron_autojoin = b;
+                else { fprintf(stderr, "1984.conf:%d: picotron_autojoin must be true/false\n", lineno); rc = -1; }
             } else if (!strcmp(key, "ulifac")) {
                 /* Legacy key — renamed to 'usifac' in v0.4.8. Accept and warn. */
                 static bool warned = false;
@@ -1207,6 +1250,12 @@ int config_save(const Config *cfg) {
         "usifac_tcp_port=%d\n"
         "usifac_pty_link=%s\n"
         "perryfi=%s\n"
+        "picotron=%s\n"
+        "picotron_backend=%s\n"
+        "picotron_tcp_port=%d\n"
+        "picotron_pty_link=%s\n"
+        "picotron_ssid=%s\n"
+        "picotron_autojoin=%s\n"
         "net4cpc=%s\n"
         "net4cpc_tap=%s\n"
         "net4cpc_tap_host_ip=%s\n"
@@ -1282,6 +1331,12 @@ int config_save(const Config *cfg) {
         cfg->usifac_tcp_port,
         cfg->usifac_pty_link,
         cfg->perryfi          ? "true" : "false",
+        cfg->picotron         ? "true" : "false",
+        cfg->picotron_backend,
+        cfg->picotron_tcp_port,
+        cfg->picotron_pty_link,
+        cfg->picotron_ssid,
+        cfg->picotron_autojoin ? "true" : "false",
         cfg->net4cpc          ? "true" : "false",
         cfg->net4cpc_tap      ? "true" : "false",
         cfg->net4cpc_tap_host_ip,

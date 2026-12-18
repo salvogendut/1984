@@ -6,6 +6,11 @@ CPC software written against the User's Guide v3.0 "Send & Receive
 bytes" pattern will see a working serial port backed by a host-side
 PTY or TCP listener.
 
+Software written for the PICOTRON/232/W, or for the original Rev A serial
+board that answers speed changes with `SPEED:<baud>`, needs the
+[PICOTRON card](PICOTRON.md) instead. It uses the same ports, so only one of
+the two can be enabled.
+
 ## What we emulate
 
 - Two-port byte pipe at `&FBD0` (data) / `&FBD1` (status/control).

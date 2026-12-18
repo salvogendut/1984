@@ -16,6 +16,7 @@ each access and fade back to a dark idle colour.
 | USB        | dark / bright blue       | Albireo CH376 USB host activity                                          |
 | Net (KCNet)| dark / bright yellow     | Net4CPC W5100S register access                                           |
 | USIfAC     | red ←→ green split       | RS232 RX (left half, red) and TX (right half, green) traffic             |
+| PICOTRON   | red ←→ green split       | Receive (red) and transmit (green) traffic on either stream, DB9 or Wi-Fi |
 | Printer    | dark / warm amber        | Centronics parallel-port byte sent (`&EFxx`)                            |
 | **M4**     | **3 segments, 1.5× wide**| **Power (blue, steady) + disk activity (red) + network activity (white)**|
 
@@ -48,6 +49,7 @@ LED visibility tracks the board toggles in `~/.config/1984/1984.conf`
 | USB    | `mx4=true` + `albireo=true`           |
 | Net    | `mx4=true` + `net4cpc=true`           |
 | USIfAC | `mx4=true` + `usifac=true`            |
+| PICOTRON | `mx4=true` + `picotron=true`        |
 | Printer| `mx4=true` (Centronics port is always decoded on the bus)|
 | M4     | `mx4=true` + `m4=true`                |
 

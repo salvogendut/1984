@@ -478,6 +478,10 @@ static u8 bus_io_read(void *ctx, u16 port) {
     if (cpc->mx4 && cpc->usifac.present && hi == 0xFB &&
             (port & 0xF0) == 0xD0)
         return usifac_read(&cpc->usifac, (u8)(port & 0x0F));
+    /* PICOTRON/232/W on the same range: A0 picks data or status. */
+    if (cpc->mx4 && cpc->picotron.present && hi == 0xFB &&
+            (port & 0xF0) == 0xD0)
+        return picotron_read(&cpc->picotron, (u8)port);
     /* FDC: hi=0xFB AND lo bit 7=0 → status (lo bit 0=0) or data (lo bit 0=1).
      * Real CPC hardware decodes the FDC at 0xFB7E/0xFB7F only; the upper
      * half (0xFB80–0xFBFF) is free for peripherals like USIfAC at
@@ -717,6 +721,11 @@ static void bus_io_write(void *ctx, u16 port, u8 val) {
     if (cpc->mx4 && cpc->usifac.present && hi == 0xFB &&
         (port & 0xF0) == 0xD0) {
         usifac_write(&cpc->usifac, (u8)(port & 0x0F), val);
+        return;
+    }
+    if (cpc->mx4 && cpc->picotron.present && hi == 0xFB &&
+        (port & 0xF0) == 0xD0) {
+        picotron_write(&cpc->picotron, (u8)port, val);
         return;
     }
     /* FDC data: hi=0xFB, lo bit 7 = 0, write */
@@ -1065,6 +1074,14 @@ int cpc_build_from_config(CPC *cpc, Config *cfg) {
         cpc->m4 = false;
         cfg->m4 = false;
     }
+    /* PICOTRON and USIfAC answer on the same ports: the PICOTRON wins. */
+    if (cfg->picotron && cfg->usifac) {
+        cfg->usifac = false;
+        cfg->perryfi = false;
+    }
+    picotron_init(&cpc->picotron, cfg->mx4 && cfg->picotron, cfg->picotron_backend,
+                  cfg->picotron_tcp_port, cfg->picotron_pty_link, cfg->picotron_ssid,
+                  cfg->picotron_autojoin);
     usifac_init(&cpc->usifac, cfg->mx4 && cfg->usifac, cfg->usifac_backend, cfg->usifac_tcp_port,
                 cfg->usifac_pty_link);
     perryfi_init(&cpc->perryfi, cfg->mx4 && cfg->usifac && cfg->perryfi);
@@ -1151,6 +1168,7 @@ void cpc_reset(CPC *cpc) {
     ch376_reset(&cpc->ch376_b);
     v9990_reset(&cpc->v9990);
     v9990_begin_frame(&cpc->v9990, (unsigned)cpc->cycles_per_frame);
+    picotron_reset(&cpc->picotron);
     cpc->mem.lower_rom_enabled = true;
     cpc->mem.upper_rom_enabled = true;
     cpc->mem.ram_bank = 0;

@@ -97,6 +97,14 @@ typedef struct {
                                           host TCP via ATDT host:port. Gated on
                                           `usifac` — no point without a serial
                                           port to plug into. */
+    bool picotron;                     /* PICOTRON/232/W card on &FBD0/D1 (RS232 +
+                                          PerryNet Wi-Fi). Shares the USIfAC's ports,
+                                          so it turns `usifac` off. */
+    char picotron_backend[16];         /* DB9 side: "pty" or "tcp" */
+    int  picotron_tcp_port;            /* TCP listen port when backend=tcp (default 4002) */
+    char picotron_pty_link[CONFIG_PATH_MAX]; /* optional stable PTY alias, as usifac_pty_link */
+    char picotron_ssid[33];            /* network the board has saved; "" = none */
+    bool picotron_autojoin;            /* join it at power-up (default true) */
     bool net4cpc;
     bool net4cpc_tap;  /* Use TAP backend: 1984 auto-creates the tap device,
                         * runs a built-in DHCP server, adds the interface to

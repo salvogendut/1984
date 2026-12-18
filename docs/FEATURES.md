@@ -133,6 +133,7 @@ hardware remains available.
 | Albireo | CH376 USB mass storage plus optional CH376-A HID mouse, usable from UNIDOS and FUZIX |
 | USIfAC II | Wire-level serial pipe at `&FBD0`/`&FBD1`, backed by a PTY or localhost TCP listener on POSIX hosts |
 | Wi-Fi Modem | PerryFi-inspired Hayes AT modem over USIfAC, with TCP dial-out through `ATDT host:port` |
+| PICOTRON/232/W | Firmware 1.0.0 registers on `&FBD0`/`&FBD1`: DB9 on a PTY or localhost TCP port, and PerryNet v1 Wi-Fi with a simulated link and host DNS, TCP and UDP |
 | PowerGraph V9990 | 512 KB VRAM, `&FF60-&FF6F` register window, pattern/bitmap graphics, sprites/cursors, command engine, and shared IRQ |
 | Printer | Centronics output at `&EFxx`, captured to PDF with Cairo or spooled to `lp` |
 | Diagnostics | Bundled Amstrad Diagnostics lower ROM selectable from the overlay |
@@ -209,5 +210,6 @@ device label.
   launch applications. BASIC, UNIDOS, and FUZIX storage are unaffected.
 - M4 and Albireo cannot be enabled together.
 - Net4CPC TAP is unavailable on Windows and macOS; those platforms use the
-  host-socket backend. USIfAC and PerryFi host backends are unavailable on
-  Windows.
+  host-socket backend. USIfAC, PerryFi and PICOTRON host backends are
+  unavailable on Windows.
+- USIfAC and PICOTRON/232/W share ports and cannot be enabled together.

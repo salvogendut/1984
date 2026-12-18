@@ -89,7 +89,7 @@ static const int sec_x[OV_SEC_COUNT] = { 8, 80, 160, 248 };
  * "External Tape" toggle, only meaningful on the 6128 since the 464 has
  * the cassette deck built in). Other sections are fixed.
  * The Advanced tab (OV_TINKER) is hidden unless cfg->tinker is enabled. */
-static const int sec_row_count[OV_SEC_COUNT] = { 8, 3, 16, 24 };
+static const int sec_row_count[OV_SEC_COUNT] = { 8, 3, 18, 24 };
 
 static int ov_section_rows(const Overlay *ov, OvSection s) {
     if (s == OV_GENERAL) {
@@ -1188,6 +1188,30 @@ static void item_text(const Overlay *ov, int row,
                              ov->cfg->powergraph_video_source));
             }
             break;
+        case 16:
+            snprintf(lbl, lsz, "PICOTRON/232/W");
+            if (!ov->cfg->mx4) {
+                snprintf(val, vsz, "[needs MX4]");
+                *readonly = true;
+            } else if (ov->cfg->picotron && ov->cpc && ov->cpc->picotron.present) {
+                picotron_describe(&ov->cpc->picotron, val, vsz);
+            } else {
+                snprintf(val, vsz, "%s", ov->cfg->picotron ? "enabled" : "disabled");
+            }
+            break;
+        case 17:
+            snprintf(lbl, lsz, "PICOTRON DB9");
+            if (!ov->cfg->mx4 || !ov->cfg->picotron) {
+                snprintf(val, vsz, "[PICOTRON disabled]");
+                *readonly = true;
+            } else if (!strcmp(ov->cfg->picotron_backend, "tcp")) {
+                snprintf(val, vsz, "TCP:%d", ov->cfg->picotron_tcp_port);
+            } else if (ov->cpc && ov->cpc->picotron.line.pty_slave[0]) {
+                snprintf(val, vsz, "PTY:%s", ov->cpc->picotron.line.pty_slave);
+            } else {
+                snprintf(val, vsz, "PTY");
+            }
+            break;
         }
         break;
 
@@ -1656,6 +1680,18 @@ static void amx_take_pointer(Overlay *ov) {
     if (changed) ov->needs_cold_boot = true;
 }
 
+/* Re-plug the PICOTRON with the current settings (toggle, DB9 backend). */
+static void restart_picotron(Overlay *ov) {
+    if (ov->cpc) {
+        picotron_shutdown(&ov->cpc->picotron);
+        picotron_init(&ov->cpc->picotron, ov->cfg->mx4 && ov->cfg->picotron,
+                      ov->cfg->picotron_backend, ov->cfg->picotron_tcp_port,
+                      ov->cfg->picotron_pty_link, ov->cfg->picotron_ssid,
+                      ov->cfg->picotron_autojoin);
+    }
+    leds_set_enabled(LED_PICOTRON, ov->cfg->mx4 && ov->cfg->picotron);
+}
+
 static void activate_item(Overlay *ov, SDL_Keymod mods) {
     switch (ov->section) {
 
@@ -1843,7 +1879,8 @@ static void activate_item(Overlay *ov, SDL_Keymod mods) {
         if (!ov->cfg->mx4 &&
             (ov->row == 0 || ov->row == 7 || ov->row == 8 ||
              ov->row == 9 || ov->row == 10 || ov->row == 11 ||
-             ov->row == 14 || ov->row == 15))
+             ov->row == 14 || ov->row == 15 || ov->row == 16 ||
+             ov->row == 17))
             break;
         switch (ov->row) {
         case 0:
@@ -1905,6 +1942,11 @@ static void activate_item(Overlay *ov, SDL_Keymod mods) {
             break;
         case 1:
             ov->cfg->usifac = !ov->cfg->usifac;
+            /* The PICOTRON answers on the same ports: unplug it. */
+            if (ov->cfg->usifac && ov->cfg->picotron) {
+                ov->cfg->picotron = false;
+                restart_picotron(ov);
+            }
             /* PerryFi rides on top of USIfAC's serial port — when the
              * port goes away the modem has nothing to plug into, so
              * force it off too. The re-init below picks up the new
@@ -2180,6 +2222,30 @@ static void activate_item(Overlay *ov, SDL_Keymod mods) {
             if (ov->cpc)
                 cpc_set_video_source(
                     ov->cpc, ov->cfg->powergraph_video_source);
+            ov->dirty = true;
+            break;
+        case 16:
+            ov->cfg->picotron = !ov->cfg->picotron;
+            /* Same ports as the USIfAC: plugging the PICOTRON in takes
+             * the USIfAC, and the PerryFi modem on it, out. */
+            if (ov->cfg->picotron && ov->cfg->usifac) {
+                ov->cfg->usifac = false;
+                ov->cfg->perryfi = false;
+                if (ov->cpc) {
+                    usifac_shutdown(&ov->cpc->usifac);
+                    perryfi_shutdown(&ov->cpc->perryfi);
+                    perryfi_init(&ov->cpc->perryfi, false);
+                }
+                leds_set_enabled(LED_USIFAC, false);
+            }
+            restart_picotron(ov);
+            ov->dirty = true;
+            break;
+        case 17:
+            if (!ov->cfg->picotron) break;
+            snprintf(ov->cfg->picotron_backend, sizeof(ov->cfg->picotron_backend),
+                     "%s", strcmp(ov->cfg->picotron_backend, "tcp") ? "tcp" : "pty");
+            restart_picotron(ov);
             ov->dirty = true;
             break;
         }

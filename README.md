@@ -26,7 +26,7 @@ URL parameters, limitations, and self-hosting instructions.
 - SDL3 video, stereo audio, gamepad, joystick, AMX mouse, fullscreen, CRT
   controls, screenshots, GIF/WebM capture, and WAV recording.
 - M4, Net4CPC, Cyboard, SYMBiFACE IDE and mouse, Albireo, USIfAC II, Wi-Fi
-  modem, ROM board, printer, and diagnostic-ROM support.
+  modem, PICOTRON/232/W, ROM board, printer, and diagnostic-ROM support.
 - Native monitor/disassembler, SDCC symbols, RASM supersnapshot ROMs and
   RASM/ACE REMU debug metadata,
   trace options, headless runs, and PTY automation interfaces. The browser
@@ -86,7 +86,7 @@ options or read [USAGE.md](USAGE.md) for the complete operating guide.
 - [Development](Development.md) - architecture, timing, and porting notes
 - [M4](M4.md), [Cyboard](CYBOARD.md), [Albireo](ALBIREO.md), and
   [Net4CPC](NET4CPC.md) - expansion setup and behavior
-- [USIfAC](docs/USIFAC.md), [symbols](docs/SYMBOLS.md),
+- [USIfAC](docs/USIFAC.md), [PICOTRON/232/W](docs/PICOTRON.md), [symbols](docs/SYMBOLS.md),
   [SNA REMU metadata](docs/SNA-REMU.md), [activity LEDs](docs/LEDS.md), and
   [pilot automation](docs/PILOT.md)
 - [Flatpak](docs/FLATPAK.md) and [FUZIX](docs/FUZIX_BUILD.md) guides
