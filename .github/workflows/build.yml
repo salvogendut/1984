@@ -104,8 +104,9 @@ jobs:
         include:
           - runner: macos-15
             arch: arm64
-          - runner: macos-15-intel
-            arch: x86_64
+          # No Intel (x86_64) build: Homebrew no longer publishes bottles for
+          # macOS on Intel, so its deps build from source for over an hour
+          # and then fail to link (issue #304).
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -191,11 +192,9 @@ jobs:
           # Windows: zip the full bundle (exe + DLLs + roms)
           (cd artifacts/1984-windows-x86_64 && zip -r "../../assets/1984-${tag}-windows-x86_64.zip" .)
 
-          # macOS: self-contained app bundles for Apple Silicon and Intel.
+          # macOS: self-contained app bundle for Apple Silicon.
           cp artifacts/1984-macos-arm64/1984-macos-arm64.zip \
              "assets/1984-${tag}-macos-arm64.zip"
-          cp artifacts/1984-macos-x86_64/1984-macos-x86_64.zip \
-             "assets/1984-${tag}-macos-x86_64.zip"
 
           # Flatpak: single-file bundle, installable with `flatpak install`
           cp artifacts/1984-flatpak-x86_64/1984.flatpak "assets/1984-${tag}-x86_64.flatpak"

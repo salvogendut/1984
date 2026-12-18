@@ -39,7 +39,7 @@ the [feature reference](docs/FEATURES.md).
 ## Download
 
 Tagged releases provide Linux x86_64, Fedora RPM, Windows x86_64, macOS Apple
-Silicon and Intel, and Flatpak builds on the
+Silicon, and Flatpak builds on the
 [GitHub Releases page](https://github.com/salvogendut/1984/releases).
 
 Windows archives are self-contained. macOS bundles are currently ad-hoc
