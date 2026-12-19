@@ -7,6 +7,7 @@
 #include "cpc.h"
 #include <string.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 /* CPC joystick 1: keyboard matrix row 9, bits 0-5 */
 #define JOY_ROW   9
@@ -21,10 +22,27 @@
 
 /* --- Scripted joystick injection (--joy-script), see joy.h ------------------ */
 
+void joyscript_free(JoyScript *js) {
+    free(js->step);
+    memset(js, 0, sizeof(*js));
+    js->done = true;
+}
+
 bool joyscript_init(JoyScript *js, const char *spec) {
     memset(js, 0, sizeof(*js));
     const char *p = spec;
-    while (*p && js->nsteps < JOYSCRIPT_MAX_STEPS) {
+    while (*p) {
+        if (js->nsteps == js->cap) {                 /* grow the step list */
+            int cap = js->cap ? js->cap * 2 : 64;
+            void *s = realloc(js->step, (size_t)cap * sizeof(*js->step));
+            if (!s) {
+                fprintf(stderr, "[joy-script] out of memory at step %d\n",
+                        js->nsteps + 1);
+                joyscript_free(js); return false;
+            }
+            js->step = s;
+            js->cap  = cap;
+        }
         unsigned char mask = 0;
         while (*p && *p != ':' && *p != ',') {       /* direction letters */
             switch (*p) {
@@ -37,7 +55,7 @@ bool joyscript_init(JoyScript *js, const char *spec) {
             case '-': case 'n': case 'N': break;        /* neutral */
             default:
                 fprintf(stderr, "[joy-script] bad direction '%c' in spec\n", *p);
-                memset(js, 0, sizeof(*js)); js->done = true; return false;
+                joyscript_free(js); return false;
             }
             p++;
         }
@@ -49,10 +67,11 @@ bool joyscript_init(JoyScript *js, const char *spec) {
         js->nsteps++;
         if (*p == ',') p++;
     }
+    if (js->nsteps == 0) { joyscript_free(js); return false; }
     js->cur   = 0;
-    js->timer = js->nsteps ? js->step[0].frames : 0;
-    js->done  = (js->nsteps == 0);
-    return !js->done;
+    js->timer = js->step[0].frames;
+    js->done  = false;
+    return true;
 }
 
 void joyscript_tick(JoyScript *js, Keyboard *k) {

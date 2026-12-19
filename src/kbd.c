@@ -6,6 +6,7 @@
 #include "kbd.h"
 #include <string.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 void kbd_init(Keyboard *k) {
     memset(k->matrix, 0xFF, sizeof(k->matrix));   /* all keys up = 0xFF */
@@ -79,11 +80,16 @@ static const KeyName *keyname_find(const char *p, int n) {
     return NULL;
 }
 
+void keyscript_free(KeyScript *ks) {
+    free(ks->step);
+    memset(ks, 0, sizeof(*ks));
+    ks->done = true;
+}
+
 static bool keyscript_fail(KeyScript *ks, const char *msg, const char *p,
                            int n) {
     fprintf(stderr, "[key-script] %s '%.*s'\n", msg, n, p);
-    memset(ks, 0, sizeof(*ks));
-    ks->done = true;
+    keyscript_free(ks);
     return false;
 }
 
@@ -91,9 +97,16 @@ bool keyscript_init(KeyScript *ks, const char *spec) {
     memset(ks, 0, sizeof(*ks));
     const char *p = spec;
     while (*p) {
-        if (ks->nsteps >= KEYSCRIPT_MAX_STEPS)
-            return keyscript_fail(ks, "too many steps at", p, (int)strlen(p));
+        if (ks->nsteps == ks->cap) {                 /* grow the step list */
+            int cap = ks->cap ? ks->cap * 2 : 64;
+            void *s = realloc(ks->step, (size_t)cap * sizeof(*ks->step));
+            if (!s) return keyscript_fail(ks, "out of memory at", p,
+                                          (int)strlen(p));
+            ks->step = s;
+            ks->cap  = cap;
+        }
         u8 *down = ks->step[ks->nsteps].down;
+        memset(down, 0, KBD_ROWS);
         /* Key names separated by '+', up to ':' or ','. */
         for (;;) {
             const char *name = p;
@@ -122,10 +135,11 @@ bool keyscript_init(KeyScript *ks, const char *spec) {
         ks->nsteps++;
         if (*p == ',') p++;
     }
+    if (ks->nsteps == 0) { keyscript_free(ks); return false; }
     ks->cur   = 0;
-    ks->timer = ks->nsteps ? ks->step[0].frames : 0;
-    ks->done  = (ks->nsteps == 0);
-    return !ks->done;
+    ks->timer = ks->step[0].frames;
+    ks->done  = false;
+    return true;
 }
 
 void keyscript_tick(KeyScript *ks, Keyboard *k) {

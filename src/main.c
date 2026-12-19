@@ -942,7 +942,7 @@ int main(int argc, char *argv[]) {
 
     /* --key-script: deterministic scripted CPC keys, the keyboard analogue
      * of --joy-script. Unlike --paste it is not cancelled by --load-sna. */
-    static KeyScript keyscript;   /* static: a few KB, keep it off the stack */
+    static KeyScript keyscript;
     bool have_keyscript = false;
     if (keyscript_arg) {
         if (keyscript_init(&keyscript, keyscript_arg)) {
@@ -1773,6 +1773,8 @@ int main(int argc, char *argv[]) {
     if (mouse_captured)
         SDL_SetWindowRelativeMouseMode(cpc.display.window, false);
     paste_free(&paste);
+    if (have_joyscript) joyscript_free(&joyscript);
+    if (have_keyscript) keyscript_free(&keyscript);
     joy_destroy(&joy);
     monitor_destroy(monitor);
     if (sfx_stream) SDL_DestroyAudioStream(sfx_stream);

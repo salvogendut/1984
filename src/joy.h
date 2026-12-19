@@ -1,3 +1,8 @@
+/* 1984 Amstrad CPC emulator
+ * Copyright (c) 2026 Salvatore Bognanni
+ * Copyright (c) 2026 Nick J. Date
+ * Licensed under the GNU General Public License, version 2 (see LICENSE).
+ */
 #pragma once
 #include <SDL3/SDL.h>
 #include "kbd.h"
@@ -33,11 +38,12 @@ bool joy_handle_event(Joy *j, const SDL_Event *ev, Keyboard *k);
  * DIRS  = any of u d l r (directions), 1 2 (Fire1/Fire2), or - / n for neutral.
  * FRAMES = how many emulated frames to hold that state (default 1).
  * e.g. "d:150,-:30,u:150,-:30,1:5" = down 150f, rest, up 150f, rest, tap Fire1.
+ * There is no fixed limit on the number of steps: the list grows as the
+ * script is read.
  */
-#define JOYSCRIPT_MAX_STEPS 128
-
 typedef struct {
-    struct { unsigned char mask; int frames; } step[JOYSCRIPT_MAX_STEPS];
+    struct { unsigned char mask; int frames; } *step;  /* nsteps of them */
+    int  cap;       /* steps allocated */
     int  nsteps;
     int  cur;       /* current step index */
     int  timer;     /* frames left in the current step */
@@ -46,6 +52,9 @@ typedef struct {
 
 /* Parse spec into js. Returns false (and leaves js empty/done) on a parse error. */
 bool joyscript_init(JoyScript *js, const char *spec);
+
+/* Free the steps of a script joyscript_init() accepted. */
+void joyscript_free(JoyScript *js);
 
 /* Call once per frame (next to paste_tick): drives row 9 from the script. */
 void joyscript_tick(JoyScript *js, Keyboard *k);
