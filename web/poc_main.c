@@ -172,6 +172,8 @@ EMSCRIPTEN_KEEPALIVE int poc_init_model(int model, const char *cartridge) {
     remu_debug_clear(&g_cpc.remu_debug);
     cpc_breakpoints_destroy(&g_cpc);
     v9990_destroy(&g_cpc.v9990);
+    g_debug_checkpoint_valid = false;
+    cartridge_destroy(&g_cpc.mem.cartridge);
     if (model == 1) {
         rc = cpc_init(&g_cpc, MODEL_6128_PLUS, NULL, NULL,
                       cartridge ? cartridge : "roms/system.cpr", 1);

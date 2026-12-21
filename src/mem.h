@@ -65,6 +65,7 @@ typedef struct Mem {
      * interpreted by the ASIC implementation as support is added. */
     Cartridge cartridge;
     bool plus;
+    u8   plus_cart_block;  /* PicoGX 512 KiB block, shared by both ROM windows */
     u8   plus_lower_bank;
     u8   plus_lower_page;
     bool plus_register_page;
@@ -89,7 +90,8 @@ u32  mem_ram_offset(const Mem *m, u16 addr);
 u32  mem_ram_offset_for_config(u8 ram_bank, u16 addr);
 int  mem_visible_ram_bank(const Mem *m, u16 addr);
 int  mem_visible_rom_bank(const Mem *m, u16 addr);
-u8   mem_read(Mem *m, u16 addr);
+u8   mem_read(Mem *m, u16 addr);      /* side-effect-free inspection */
+u8   mem_cpu_read(Mem *m, u16 addr);  /* Z80 bus, including cartridge strobes */
 u8   mem_read_video(const Mem *m, u16 addr); /* CRTC/GA reads RAM, bypassing ROM */
 u8   mem_read_dma(Mem *m, u16 addr);     /* Plus DMA sees physical base RAM */
 void mem_write(Mem *m, u16 addr, u8 val);

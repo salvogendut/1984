@@ -28,9 +28,16 @@ file with `crtc=auto|type0|type1|type2|type3`, or on the command line with
 6128, and Type 0 for the CPC 464/664. Pressing Delete on the Advanced entry
 restores `Auto`.
 
-The CPR reader accepts sparse and out-of-order `cb00` through `cb31` chunks.
-The Plus memory path implements the system-cartridge lower and upper ROM
-layout, RMR2 bank selection, and the ASIC register page at `0x4000-0x7fff`.
+The CPR reader accepts sparse and out-of-order chunks from `cb00` to `cb95`.
+Standard cartridges use up to 32 pages of 16 KiB each. Larger images use
+[PicoGX block switching](https://github.com/Neo2003/PicoGX/blob/c78921b56141737be815c2148e76576afedfdf3f/Programming.md#accessing-more-than-512kb).
+A CPU read at offset `0x3fff`, `0x3ffe` or `0x3ffd` in cartridge slot 0 selects
+the first, second or third 512 KiB block for subsequent reads. This applies
+to both ROM windows and preserves the current RMR2 and upper ROM selections.
+Reset selects the first block. Debugger reads leave the block unchanged.
+
+The Plus memory path also implements the system-cartridge lower and upper ROM
+layout, RMR2 bank selection and the ASIC register page at `0x4000-0x7fff`.
 
 The initial ASIC implementation includes:
 
@@ -43,7 +50,8 @@ The initial ASIC implementation includes:
 - horizontal and vertical soft scrolling, including SSCR bit 7's one-character
   left-border mask for the invalid data exposed by horizontal delay;
 - CRTC-derived programmable raster interrupts and screen splits;
-- ASIC interrupt-mode-2 vectors and source acknowledgement;
+- ASIC interrupt-mode-2 vectors and source acknowledgement, including DMA
+  requests that remain pending when RMR bit 4 resets the raster interrupt;
 - three PSG DMA channels with pause/prescaler timing, repeat, loop, interrupt,
   and stop, fetching instructions from physical base RAM independently of
   CPU RAM banking and ROM overlays;
@@ -84,6 +92,11 @@ the colour boundaries in the framebuffer without requiring a game image.
 Caprice32 is the general behavioral reference, with Sugarbox used where its
 Plus behavior is more complete. The v4 system cartridge, 1942, Robocop 2,
 Sonic GX, and the Ghosts 'n Goblins preview are current smoke/regression
-cartridges. Sonic GX also exercises ASIC IM2 interrupt vectors. Exact CRTC
-edge cases and snapshot serialization of internal ASIC state remain fidelity
-work.
+cartridges. Sonic GX also exercises ASIC IM2 interrupt vectors.
+
+The 1.5 MiB Puto Zombie demo exercises all three PicoGX blocks and overlapping
+raster and DMA requests. Start it from a cold boot on a CPC 6128 Plus with at
+least 128 KiB of RAM.
+
+Exact CRTC edge cases and snapshot serialization of internal ASIC state
+remain fidelity work.
