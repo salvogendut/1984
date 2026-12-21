@@ -30,6 +30,11 @@
   <url type="bugtracker">https://github.com/salvogendut/1984/issues</url>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="0.4.22" date="2026-12-21">
+      <description>
+        <p>CPC Plus models now support PicoGX cartridges up to 1.5 MiB. Resetting the raster interrupt preserves pending sound DMA requests. These fixes let the Puto Zombie demo boot and play its full intro.</p>
+      </description>
+    </release>
     <release version="0.4.21" date="2026-12-21">
       <description>
         <p>iLOOP cartridges now start on the CPC Plus. Split raster timing is more accurate on classic and Plus machines. This release also fixes a freeze when SimPaint reads drive B and a palette issue in Spindizzy.</p>

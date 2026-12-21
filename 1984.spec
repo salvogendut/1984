@@ -1,5 +1,5 @@
 Name:           1984
-Version:        0.4.21
+Version:        0.4.22
 Release:        1%{?dist}
 Summary:        Amstrad CPC 464/6128 emulator
 
@@ -104,6 +104,11 @@ appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/io.github
 %{_datadir}/%{name}/roms/GX4000.cpr
 
 %changelog
+* Mon Dec 21 2026 Salvatore Bognanni <salvogendut@gmail.com> - 0.4.22-1
+- Support PicoGX cartridges up to 1.5 MiB on the CPC Plus.
+- Preserve pending DMA interrupts when resetting the raster interrupt.
+  The Puto Zombie demo now boots and plays through the intro.
+
 * Mon Dec 21 2026 Salvatore Bognanni <salvogendut@gmail.com> - 0.4.21-1
 - Fix iLOOP cartridge startup on the CPC Plus and improve split raster
   timing on classic and Plus machines.
