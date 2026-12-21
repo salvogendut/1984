@@ -1,5 +1,5 @@
 Name:           1984
-Version:        0.4.20
+Version:        0.4.21
 Release:        1%{?dist}
 Summary:        Amstrad CPC 464/6128 emulator
 
@@ -104,6 +104,14 @@ appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/io.github
 %{_datadir}/%{name}/roms/GX4000.cpr
 
 %changelog
+* Mon Dec 21 2026 Salvatore Bognanni <salvogendut@gmail.com> - 0.4.21-1
+- Fix iLOOP cartridge startup on the CPC Plus and improve split raster
+  timing on classic and Plus machines.
+- Fix the SimPaint drive B freeze and Spindizzy palette corruption.
+- Add PICOTRON/232/W emulation and a reset-to-defaults action.
+- Add keyboard scripts and unthrottled runs, and remove fixed step limits
+  from keyboard and joystick scripts.
+
 * Mon Sep 14 2026 Salvatore Bognanni <salvogendut@gmail.com> - 0.4.20-1
 - Add the WebAssembly browser edition with themed controls, audio, gamepad,
   dual-drive, cassette, URL media, expansion, and machine-code monitor support.
