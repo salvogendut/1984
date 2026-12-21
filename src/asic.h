@@ -66,7 +66,7 @@ void asic_new_frame(Asic *asic);
 bool asic_irq_pending(const Asic *asic);
 u8 asic_irq_vector(const Asic *asic);
 void asic_irq_ack(Asic *asic, Mem *mem, GateArray *ga);
-void asic_clear_raster_irq(Asic *asic, Mem *mem);
+void asic_clear_raster_irq(Asic *asic, Mem *mem, GateArray *ga);
 void asic_latch_split(Asic *asic, const CRTC *crtc, u16 previous_vcc,
                       u16 previous_vlc, bool new_scanline);
 void asic_latch_video_row(Asic *asic, const CRTC *crtc);

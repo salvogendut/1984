@@ -1,6 +1,7 @@
 #include "mem.h"
 
 #include <assert.h>
+#include <stdlib.h>
 #include <string.h>
 
 static void seed_basic_header(Mem *mem) {
@@ -90,7 +91,8 @@ static void test_disabled_upper_rom_reads_ram(void) {
 }
 
 static void seed_plus_page(Mem *mem, int page, u8 value) {
-    mem->cartridge.present[page] = true;
+    mem->cartridge.page[page] = malloc(CARTRIDGE_PAGE_SIZE);
+    assert(mem->cartridge.page[page]);
     memset(mem->cartridge.page[page], value, CARTRIDGE_PAGE_SIZE);
 }
 
@@ -106,6 +108,8 @@ static void test_plus_cartridge_mapping(void) {
 
     assert(mem_read(&mem, 0x0000) == 0x10);
     assert(mem_read(&mem, 0xC000) == 0x11);
+    assert(mem_cpu_read(&mem, 0x3FFD) == 0x10);
+    assert(mem_cpu_read(&mem, 0x0000) == 0x10);
 
     mem_plus_select_upper_rom(&mem, 7);
     assert(mem_read(&mem, 0xC000) == 0x13);
@@ -131,6 +135,65 @@ static void test_plus_cartridge_mapping(void) {
     mem_write(&mem, 0x6400, 0x5A);
     assert(mem_read(&mem, 0x6400) == 0x5A);
     assert(mem.ram[0x6400] == 0x00);
+    cartridge_destroy(&mem.cartridge);
+}
+
+static void test_picogx_block_selection(void) {
+    Mem mem;
+    mem_init(&mem);
+    mem.plus = true;
+    mem.cartridge.extended = true;
+    for (int base = 0; base < CARTRIDGE_PAGE_COUNT; base += CARTRIDGE_BLOCK_PAGES) {
+        seed_plus_page(&mem, base, base);
+        seed_plus_page(&mem, base + 1, base + 1);
+        seed_plus_page(&mem, base + 31, base + 31);
+    }
+    mem_plus_reset_mapping(&mem);
+
+    /* A Z80 read through the upper ROM selects block 2 for both windows.
+     * The triggering read still sees the previous block. */
+    mem_plus_select_upper_rom(&mem, 0x80);
+    assert(mem_cpu_read(&mem, 0xFFFD) == 0);
+    mem_plus_select_upper_rom(&mem, 0x9F);
+    assert(mem_cpu_read(&mem, 0xC000) == 95);
+    assert(mem_cpu_read(&mem, 0x0000) == 64);
+    assert(mem_visible_rom_bank(&mem, 0xC000) == 95);
+    assert(mem_visible_rom_bank(&mem, 0x0000) == 64);
+
+    /* Inspection, DMA, writes, slot 31 and the reserved offset do nothing. */
+    assert(mem_read(&mem, 0x3FFF) == 64);
+    mem_read_dma(&mem, 0x3FFF);
+    mem_write(&mem, 0x3FFF, 42);
+    assert(mem_cpu_read(&mem, 0xFFFF) == 95);
+    assert(mem_cpu_read(&mem, 0x3FFC) == 64);
+    assert(mem_cpu_read(&mem, 0x0000) == 64);
+
+    mem_plus_set_rmr2(&mem, 0xA8);
+    assert(mem_cpu_read(&mem, 0x3FFF) == 42);
+    assert(mem_cpu_read(&mem, 0x7FFE) == 64);
+    assert(mem_cpu_read(&mem, 0xC000) == 63);
+    mem_plus_select_upper_rom(&mem, 0x85); /* absent, fall back within block */
+    assert(mem_cpu_read(&mem, 0xC000) == 33);
+    mem_plus_set_rmr2(&mem, 0xB0);
+    assert(mem_cpu_read(&mem, 0xBFFF) == 32);
+    assert(mem_cpu_read(&mem, 0x8000) == 0);
+
+    mem_plus_set_rmr2(&mem, 0xB8);
+    mem_cpu_read(&mem, 0x7FFD); /* ASIC registers */
+    mem.lower_rom_enabled = false;
+    mem_cpu_read(&mem, 0x3FFD);
+    mem_plus_select_upper_rom(&mem, 0x80);
+    mem.upper_rom_enabled = false;
+    mem_cpu_read(&mem, 0xFFFD);
+    mem.upper_rom_enabled = true;
+    assert(mem_set_snapshot_rom(&mem, 0, mem.rom_os) == 0);
+    mem_cpu_read(&mem, 0xFFFD);
+    mem_clear_snapshot_roms(&mem);
+    assert(mem_cpu_read(&mem, 0xFFFE) == 0);
+    assert(mem_cpu_read(&mem, 0xC000) == 32);
+    mem_plus_reset_mapping(&mem);
+    assert(mem_cpu_read(&mem, 0xC000) == 1);
+    cartridge_destroy(&mem.cartridge);
 }
 
 static void test_plus_dma_ignores_cpu_ram_mapping(void) {
@@ -179,6 +242,7 @@ int main(void) {
     test_snapshot_rom_overlays_are_sparse_and_reversible();
     test_disabled_upper_rom_reads_ram();
     test_plus_cartridge_mapping();
+    test_picogx_block_selection();
     test_plus_dma_ignores_cpu_ram_mapping();
     test_debugger_physical_bank_visibility();
     return 0;

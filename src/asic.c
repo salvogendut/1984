@@ -321,9 +321,12 @@ void asic_irq_ack(Asic *asic, Mem *mem, GateArray *ga) {
     ga->interrupt_pending = asic_irq_pending(asic);
 }
 
-void asic_clear_raster_irq(Asic *asic, Mem *mem) {
+void asic_clear_raster_irq(Asic *asic, Mem *mem, GateArray *ga) {
+    /* RMR bit 4 resets the GA counter and raster request. A DMA interrupt
+     * still pending in DCSR must continue to drive the shared IRQ line. */
     asic->raster_interrupt = false;
     dma_store_status(asic, mem);
+    ga->interrupt_pending = asic_irq_pending(asic);
 }
 
 void asic_latch_split(Asic *asic, const CRTC *crtc, u16 previous_vcc,

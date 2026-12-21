@@ -3,6 +3,7 @@
 #include <ctype.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static uint32_t read_le32(const u8 *p)
@@ -38,17 +39,19 @@ static bool skip_bytes(FILE *file, uint32_t count)
 
 void cartridge_init(Cartridge *cart)
 {
-    memset(cart->page, 0xFF, sizeof(cart->page));
-    memset(cart->present, 0, sizeof(cart->present));
+    *cart = (Cartridge){0};
 }
 
-int cartridge_load_file(Cartridge *cart, FILE *file)
+void cartridge_destroy(Cartridge *cart)
+{
+    for (unsigned i = 0; i < CARTRIDGE_PAGE_COUNT; i++)
+        free(cart->page[i]);
+    cartridge_init(cart);
+}
+
+static int read_cpr(Cartridge *cart, FILE *file)
 {
     u8 header[12];
-    if (!cart || !file)
-        return -1;
-
-    cartridge_init(cart);
     if (fread(header, 1, sizeof(header), file) != sizeof(header) ||
         memcmp(header, "RIFF", 4) != 0 ||
         memcmp(header + 8, "AMS!", 4) != 0)
@@ -76,12 +79,18 @@ int cartridge_load_file(Cartridge *cart, FILE *file)
         if (page >= 0) {
             uint32_t kept = size < CARTRIDGE_PAGE_SIZE
                           ? size : CARTRIDGE_PAGE_SIZE;
-            memset(cart->page[page], 0, CARTRIDGE_PAGE_SIZE);
+            if (!cart->page[page]) {
+                cart->page[page] = malloc(CARTRIDGE_PAGE_SIZE);
+                if (!cart->page[page])
+                    return -1;
+            }
             if (kept && fread(cart->page[page], 1, kept, file) != kept)
                 return -1;
+            memset(cart->page[page] + kept, 0, CARTRIDGE_PAGE_SIZE - kept);
             if (!skip_bytes(file, size - kept))
                 return -1;
-            cart->present[page] = true;
+            if (page >= CARTRIDGE_BLOCK_PAGES)
+                cart->extended = true;
             any_page = true;
         } else if (!skip_bytes(file, size)) {
             return -1;
@@ -93,6 +102,17 @@ int cartridge_load_file(Cartridge *cart, FILE *file)
     }
 
     return any_page ? 0 : -1;
+}
+
+int cartridge_load_file(Cartridge *cart, FILE *file)
+{
+    if (!cart || !file)
+        return -1;
+    cartridge_init(cart);
+    int result = read_cpr(cart, file);
+    if (result < 0)
+        cartridge_destroy(cart);
+    return result;
 }
 
 int cartridge_load(Cartridge *cart, const char *path)
@@ -112,7 +132,7 @@ int cartridge_load(Cartridge *cart, const char *path)
 
 bool cartridge_page_present(const Cartridge *cart, unsigned page)
 {
-    return cart && page < CARTRIDGE_PAGE_COUNT && cart->present[page];
+    return cart && page < CARTRIDGE_PAGE_COUNT && cart->page[page] != NULL;
 }
 
 const u8 *cartridge_page(const Cartridge *cart, unsigned page)

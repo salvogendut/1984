@@ -63,6 +63,7 @@ int mem_load_rom(Mem *m, const char *os_path, const char *basic_path) {
     read_rom_image(f, m->rom_basic);
     fclose(f);
 
+    cartridge_destroy(&m->cartridge);
     m->plus = false;
     mem_plus_reset_mapping(m);
 
@@ -70,23 +71,17 @@ int mem_load_rom(Mem *m, const char *os_path, const char *basic_path) {
 }
 
 int mem_load_cartridge(Mem *m, const char *path) {
-    Cartridge *loaded = malloc(sizeof(*loaded));
-    if (!loaded) {
-        fprintf(stderr, "Cannot allocate CPR cartridge buffer\n");
+    Cartridge loaded;
+    if (cartridge_load(&loaded, path) < 0)
         return -1;
-    }
-    if (cartridge_load(loaded, path) < 0) {
-        free(loaded);
-        return -1;
-    }
-    if (!cartridge_page_present(loaded, 0)) {
+    if (!cartridge_page_present(&loaded, 0)) {
         fprintf(stderr, "Cartridge has no boot page cb00: %s\n", path);
-        free(loaded);
+        cartridge_destroy(&loaded);
         return -1;
     }
 
-    m->cartridge = *loaded;
-    free(loaded);
+    cartridge_destroy(&m->cartridge);
+    m->cartridge = loaded;
     m->plus = true;
     mem_plus_reset_mapping(m);
 
@@ -107,6 +102,7 @@ int mem_load_cartridge(Mem *m, const char *path) {
 }
 
 void mem_plus_reset_mapping(Mem *m) {
+    m->plus_cart_block = 0;
     m->plus_lower_bank = 0;
     m->plus_lower_page = 0;
     m->plus_register_page = false;
@@ -129,7 +125,7 @@ void mem_plus_select_upper_rom(Mem *m, u8 value) {
     if (value == 7)
         m->upper_rom_select = 3;
     else if (value >= 128)
-        m->upper_rom_select = value & 31;
+        m->upper_rom_select = value & (CARTRIDGE_BLOCK_PAGES - 1);
     else
         m->upper_rom_select = 1;
 }
@@ -261,14 +257,21 @@ u32 mem_ram_offset(const Mem *m, u16 addr) {
     return mem_ram_offset_for_config(m->ram_bank, addr);
 }
 
+static inline unsigned cartridge_bank(const Mem *m, u8 slot) {
+    return m->plus_cart_block * CARTRIDGE_BLOCK_PAGES + slot;
+}
+
 int mem_visible_rom_bank(const Mem *m, u16 addr) {
     if (m->plus && m->lower_rom_enabled &&
             (addr >> 14) == m->plus_lower_bank)
-        return m->plus_lower_page;
+        return cartridge_bank(m, m->plus_lower_page);
     if (!m->plus && addr < 0x4000 && m->lower_rom_enabled)
         return 256; /* RASM's conventional lower-ROM bank number. */
-    if (addr >= 0xC000 && m->upper_rom_enabled)
+    if (addr >= 0xC000 && m->upper_rom_enabled) {
+        if (m->plus && !m->snapshot_upper_rom[m->upper_rom_select])
+            return cartridge_bank(m, m->upper_rom_select);
         return m->upper_rom_select;
+    }
     return -1;
 }
 
@@ -285,15 +288,27 @@ static inline u8 read_ram(const Mem *m, u32 off) {
     return (off < (u32)m->ram_size) ? m->ram[off] : 0xFF;
 }
 
-u8 mem_read(Mem *m, u16 addr) {
+static inline u8 read_cartridge(Mem *m, u8 slot, u16 addr, bool cpu) {
+    unsigned offset = addr & 0x3FFF;
+    const u8 *page = cartridge_page(&m->cartridge, cartridge_bank(m, slot));
+    if (!page && addr >= 0xC000)
+        page = cartridge_page(&m->cartridge, cartridge_bank(m, 1));
+
+    /* PicoGX decodes the cartridge address, independent of the CPU window.
+     * A read of slot 0 at 3FFF/3FFE/3FFD selects block 0/1/2 for the NEXT
+     * access. The triggering read still uses the page resolved above. */
+    if (cpu && slot == 0 && offset >= 0x3FFD && m->cartridge.extended)
+        m->plus_cart_block = 0x3FFF - offset;
+    return page ? page[offset] : 0xFF;
+}
+
+static inline u8 read_mapped(Mem *m, u16 addr, bool cpu) {
     if (m->plus && m->plus_register_page && addr >= 0x4000 && addr < 0x8000)
         return m->plus_registers[addr - 0x4000];
 
     if (m->plus && m->lower_rom_enabled &&
-            (addr >> 14) == m->plus_lower_bank) {
-        const u8 *page = cartridge_page(&m->cartridge, m->plus_lower_page);
-        return page ? page[addr & 0x3FFF] : 0xFF;
-    }
+            (addr >> 14) == m->plus_lower_bank)
+        return read_cartridge(m, m->plus_lower_page, addr, cpu);
 
     /* Classic CPC lower ROM overlay. On Plus machines RMR2 moves the
      * cartridge overlay to plus_lower_bank; it must not remain duplicated
@@ -312,11 +327,8 @@ u8 mem_read(Mem *m, u16 addr) {
         u8 slot = m->upper_rom_select;
         if (m->snapshot_upper_rom[slot])
             return m->snapshot_upper_rom[slot][addr - 0xC000];
-        if (m->plus) {
-            const u8 *page = cartridge_page(&m->cartridge, slot);
-            if (!page) page = cartridge_page(&m->cartridge, 1);
-            return page ? page[addr - 0xC000] : 0xFF;
-        }
+        if (m->plus)
+            return read_cartridge(m, slot, addr, cpu);
         if (slot < ROM_EXT_COUNT && m->rom_ext_present[slot])
             return m->rom_ext[slot][addr - 0xC000];
         if (slot == 0)
@@ -334,6 +346,14 @@ u8 mem_read(Mem *m, u16 addr) {
     if (m->ram_bank)
         return read_ram(m, mem_ram_offset(m, addr));
     return m->ram[addr];
+}
+
+u8 mem_read(Mem *m, u16 addr) {
+    return read_mapped(m, addr, false);
+}
+
+u8 mem_cpu_read(Mem *m, u16 addr) {
+    return read_mapped(m, addr, true);
 }
 
 u8 mem_read_video(const Mem *m, u16 addr) {

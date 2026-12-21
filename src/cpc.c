@@ -249,7 +249,7 @@ static u8 bus_mem_read(void *ctx, u16 addr) {
             return v;
         }
     }
-    return mem_read(&cpc->mem, addr);
+    return mem_cpu_read(&cpc->mem, addr);
 }
 static void bus_mem_write(void *ctx, u16 addr, u8 val) {
     CPC *cpc = ctx;
@@ -399,13 +399,13 @@ static void gate_array_bus_write(CPC *cpc, u16 port, u8 val) {
     if (dbg_getenv("ONE_K_TRACE_FE58") && (val & 0xC0) == 0xC0)
         fprintf(stderr, "[GA-bank] frame=%d  val=%02X  PC=%04X  was=%02X\n",
                 cpc_frame_count, val, cpc->cpu.pc, cpc->mem.ram_bank);
+    ga_write(&cpc->ga, val);
     if ((val & 0xC0) == 0x80 && (val & 0x10)) {
         cpc->ga_irq_asserted = false;
         cpc->cpu.pending_irq = cpc->v9990.irq;
         if (cpc_model_is_plus(cpc->model))
-            asic_clear_raster_irq(&cpc->asic, &cpc->mem);
+            asic_clear_raster_irq(&cpc->asic, &cpc->mem, &cpc->ga);
     }
-    ga_write(&cpc->ga, val);
     cpc->mem.lower_rom_enabled = cpc->ga.lower_rom;
     cpc->mem.upper_rom_enabled = cpc->ga.upper_rom;
 
@@ -1008,8 +1008,10 @@ int cpc_init(CPC *cpc, CpcModel model, const char *rom_os,
      * inside the window each frame (top-left header). */
     (void)model;
     const char *title = "1984";
-    if (display_init(&cpc->display, title, scale) < 0)
+    if (display_init(&cpc->display, title, scale) < 0) {
+        cartridge_destroy(&cpc->mem.cartridge);
         return -1;
+    }
 
     SDL_AudioSpec spec = { SDL_AUDIO_S16, 2, AUDIO_SAMPLE_RATE };
     cpc->audio_stream = SDL_OpenAudioDeviceStream(
@@ -1211,6 +1213,7 @@ void cpc_destroy(CPC *cpc) {
     tape_eject(&cpc->tape);
     real_tape_shutdown(&cpc->real_tape);
     mem_clear_snapshot_roms(&cpc->mem);
+    cartridge_destroy(&cpc->mem.cartridge);
     remu_debug_clear(&cpc->remu_debug);
     cpc_breakpoints_destroy(cpc);
     v9990_destroy(&cpc->v9990);

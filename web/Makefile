@@ -83,6 +83,7 @@ test-m4-bridge:
 test-wasm: $(WASM_ASSETS)
 	node test_dap_wasm.js
 	node test_raster_wasm.js
+	node test_plus_wasm.js
 
 test-m4-wasm: $(WASM_ASSETS)
 	node test_m4_wasm.js

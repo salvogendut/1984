@@ -332,6 +332,32 @@ static void test_delayed_legacy_irq_with_dma(void) {
     assert(!ga.interrupt_pending);
 }
 
+static void test_rmr_reset_preserves_dma_irq(void) {
+    Asic asic;
+    GateArray ga = {0};
+    Mem mem;
+    PSG psg;
+    init_parts(&asic, &ga, &mem, &psg);
+    asic.interrupt_vector = 0xA1; /* manual DMA acknowledgement */
+    asic.dma[0].interrupt = true;
+    asic.raster_interrupt = true;
+    ga.interrupt_counter = 41;
+    ga.interrupt_pending = true;
+
+    ga_write(&ga, 0x9C);
+    asic_clear_raster_irq(&asic, &mem, &ga);
+    assert(ga.interrupt_counter == 0);
+    assert(!asic.raster_interrupt);
+    assert(ga.interrupt_pending);
+    assert(asic_irq_vector(&asic) == 0xA4);
+    assert(mem.plus_registers[0x2C0F] & 0x40);
+
+    asic_register_write(&asic, &ga, &mem, 0x6C0F, 0x40);
+    ga_write(&ga, 0x9C);
+    asic_clear_raster_irq(&asic, &mem, &ga);
+    assert(!ga.interrupt_pending);
+}
+
 static void test_pri_write_withdraws_raster_request(void) {
     Asic asic;
     GateArray ga = {0};
@@ -556,6 +582,7 @@ int main(void) {
     test_raster_split_and_dma();
     test_vectored_interrupts();
     test_delayed_legacy_irq_with_dma();
+    test_rmr_reset_preserves_dma_irq();
     test_pri_write_withdraws_raster_request();
     test_dma_pause_cadence();
     test_sprite_beam_composition();
