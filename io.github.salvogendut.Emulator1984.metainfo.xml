@@ -30,6 +30,12 @@
   <url type="bugtracker">https://github.com/salvogendut/1984/issues</url>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="0.4.21" date="2026-12-21">
+      <description>
+        <p>iLOOP cartridges now start on the CPC Plus. Split raster timing is more accurate on classic and Plus machines. This release also fixes a freeze when SimPaint reads drive B and a palette issue in Spindizzy.</p>
+        <p>Adds PICOTRON/232/W serial and Wi-Fi card emulation, an option to restore default settings, keyboard scripts and unthrottled runs. Keyboard and joystick scripts can now run past the previous step limits.</p>
+      </description>
+    </release>
     <release version="0.4.20" date="2026-09-14">
       <description>
         <p>Adds the WebAssembly browser edition with themed controls, audio, gamepad, dual-drive, cassette, URL media, expansion, and machine-code monitor support. Snapshot debugging gains RASM supersnapshot and REMU metadata compatibility with dynamic breakpoints. This release also improves CPC Plus raster effects, Eerie Forest compatibility, M4 filesystem behavior, PowerGraph V9990 support, and startup performance after recent SDL updates.</p>
