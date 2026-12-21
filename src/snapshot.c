@@ -261,6 +261,15 @@ int snapshot_load(CPC *cpc, const char *path) {
     cpc->cpu.ei_delay    = false;
 
     /* ---- Gate Array ---- */
+    /* A classic snapshot can be resumed on a Plus. SNA v3 machine 3
+     * means unknown (also written by 1984 on Plus). In that case the
+     * saved CRTC distinguishes the discrete GA from the 40489. */
+    cpc->ga.plus_timing = cpc_model_is_plus(cpc->model);
+    if (version >= 3 && hdr[SNA_CPC_MODEL] <= 3 &&
+            hdr[SNA_V3_CRTC_TYPE] <= CRTC_TYPE_2)
+        cpc->ga.plus_timing = false;
+    cpc->ga.delayed_hsync = false;
+    cpc->ga.ink_clocks = 0;
     cpc->ga.selected_pen = hdr[0x2E];
     for (int i = 0; i < 17 && i < GA_NUM_INKS; i++)
         cpc->ga.ink[i] = hdr[0x2F + i];

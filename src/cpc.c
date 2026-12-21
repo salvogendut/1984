@@ -375,6 +375,12 @@ static void bus_mem_write(void *ctx, u16 addr, u8 val) {
 
 static void plus_asic_lock_write(CPC *cpc, u8 val);
 
+static void bus_out_start(void *ctx, u16 port, u8 val, int pre_cycles) {
+    CPC *cpc = ctx;
+    if ((cpc_io_decode(port) & CPC_IO_GATE_ARRAY) && (val & 0xC0) == 0x40)
+        ga_begin_ink_write(&cpc->ga, val, pre_cycles);
+}
+
 static void gate_array_bus_write(CPC *cpc, u16 port, u8 val) {
     u8 hi = port >> 8;
 
@@ -855,6 +861,7 @@ void cpc_set_crtc_type(CPC *cpc, CrtcType type) {
     if (type < CRTC_TYPE_AUTO || type > CRTC_TYPE_3)
         type = CRTC_TYPE_AUTO;
     cpc->crtc_type = type;
+    cpc->ga.plus_timing = cpc_model_is_plus(cpc->model);
     crtc_set_type(&cpc->crtc,
                   type == CRTC_TYPE_AUTO ? default_crtc_type(cpc->model) : type);
 }
@@ -966,7 +973,7 @@ int cpc_init(CPC *cpc, CpcModel model, const char *rom_os,
     crtc_init(&cpc->crtc);
     cpc_set_crtc_type(cpc, CRTC_TYPE_AUTO);
     cpc_monitor_reset(cpc);
-    ppi_init(&cpc->ppi);
+    ppi_init(&cpc->ppi, cpc_model_is_plus(cpc->model));
     psg_init(&cpc->psg);
     kbd_init(&cpc->kbd);
     disk_init(&cpc->drive[0]);
@@ -992,6 +999,7 @@ int cpc_init(CPC *cpc, CpcModel model, const char *rom_os,
     cpc->bus.mem_write      = bus_mem_write;
     cpc->bus.io_read        = bus_io_read;
     cpc->bus.io_write       = bus_io_write;
+    cpc->bus.out_start      = bus_out_start;
     cpc->bus.tick           = cpc_bus_tick;
     cpc->bus.ticked_in_step = &cpc->bus_ticked_in_step;
     cpc->bus.ctx            = cpc;
@@ -1155,7 +1163,7 @@ void cpc_reset(CPC *cpc) {
     asic_reset(&cpc->asic, &cpc->ga);
     crtc_init(&cpc->crtc);
     cpc_set_crtc_type(cpc, cpc->crtc_type);
-    ppi_init(&cpc->ppi);
+    ppi_init(&cpc->ppi, cpc_model_is_plus(cpc->model));
     psg_reset(&cpc->psg);
     kbd_init(&cpc->kbd);
     fdc_reset(&cpc->fdc);
@@ -1296,26 +1304,34 @@ static inline void render_byte(u32 *out, const GateArray *ga, u8 value) {
     }
 }
 
-/* Caller guarantees px..px+15 fits in the output row. */
-static inline void render_char(u32 *row, int px, const GateArray *ga, u8 b0, u8 b1) {
-    render_byte(row + px, ga, b0);
-    render_byte(row + px + 8, ga, b1);
-}
-
-/* The Plus horizontal scroll is a pixel shifter in front of video RAM, not a
- * change to the monitor beam position. It can combine pixels from three
- * adjacent bytes, including an odd byte boundary. */
-static inline void render_char_plus(u32 *row, int px, const GateArray *ga,
-                                    const Mem *mem, u16 addr, u8 hscroll) {
-    u32 pixels[24];
-    unsigned byte_offset = hscroll >> 3;
-    unsigned pixel_shift = hscroll & 7;
-    u16 first = (u16)(addr - byte_offset - 1);
-
-    for (int i = 0; i < 3; i++)
-        render_byte(pixels + i * 8, ga,
-                    mem_read_video(mem, (u16)(first + i)));
-    memcpy(row + px, pixels + 8 - pixel_shift, 16 * sizeof(*row));
+/* SSCR shifts the bitmap before the pen lookup. A character can span
+ * three VRAM bytes, but the colour change stays fixed to the beam. */
+static inline void render_char(u32 *out, const GateArray *ga, const Mem *mem,
+                               u16 addr, unsigned scroll, bool ink_change) {
+    unsigned back = (scroll + 7) / 8;
+    unsigned skip = back * 8 - scroll;
+    u16 first = (u16)(addr - back);
+    u8 b0 = mem_read_video(mem, first);
+    u8 b1 = mem_read_video(mem, (u16)(first + 1));
+    if (ink_change) {
+        /* Compare pen indices, since distinct pens can share an RGB value. */
+        u8 pens[24];
+        ga_decode_byte(ga->screen_mode, b0, pens);
+        ga_decode_byte(ga->screen_mode, b1, pens + 8);
+        if (skip)
+            ga_decode_byte(ga->screen_mode, mem_read_video(mem, (u16)(first + 2)),
+                           pens + 16);
+        ga_render_ink_change(ga, pens + skip, out);
+    } else if (skip) {
+        u32 pixels[24];
+        render_byte(pixels, ga, b0);
+        render_byte(pixels + 8, ga, b1);
+        render_byte(pixels + 16, ga, mem_read_video(mem, (u16)(first + 2)));
+        memcpy(out, pixels + skip, 16 * sizeof(*out));
+    } else {
+        render_byte(out, ga, b0);
+        render_byte(out + 8, ga, b1);
+    }
 }
 
 /* ---- Frame execution ----
@@ -1554,13 +1570,15 @@ static void cpc_advance_bus(CPC *cpc, int cycles) {
             asic_latch_video_row(&cpc->asic, &cpc->crtc);
         }
 
-        /* GA interrupt counter on hsync falling edge (matches Caprice32) */
-        if (!new_hsync && cpc->prev_hsync) {
+        bool hsync_end = !new_hsync && cpc->prev_hsync;
+        if (ga_hsync_clock(&cpc->ga, hsync_end, cpc->crtc.type == CRTC_TYPE_3)) {
             if (cpc_model_is_plus(cpc->model))
-                asic_hsync(&cpc->asic, &cpc->mem, &cpc->psg, &cpc->ga);
+                asic_legacy_hsync(&cpc->asic, &cpc->ga);
             else
                 ga_hsync(&cpc->ga);
         }
+        if (hsync_end && cpc_model_is_plus(cpc->model))
+            asic_hsync(&cpc->asic, &cpc->mem, &cpc->psg, &cpc->ga);
 
         ppi_set_vsync(&cpc->ppi, new_vsync);
 
@@ -1574,15 +1592,18 @@ static void cpc_advance_bus(CPC *cpc, int cycles) {
         /* --- Render 16 pixels for this char clock --- */
         int px = cpc_monitor_px(cpc);
         int py = cpc->raster_y;
-        bool plus_scroll_border = false;
+        bool ink_change = ga_ink_change_tick(&cpc->ga);
 
         if (py >= 0 && py < CPC_SCREEN_H && px >= 0 && px <= CPC_SCREEN_W - 16) {
             u32 *row = cpc->display.pixels + py * CPC_SCREEN_W;
-            if (cpc->crtc_pre_de) {
+            bool plus = cpc_model_is_plus(cpc->model);
+            bool plus_scroll_border = plus && cpc->crtc_pre_de &&
+                asic_scroll_border_active(&cpc->asic, cpc->crtc_pre_hcc);
+            if (cpc->crtc_pre_de && !plus_scroll_border) {
                 /* Video address: bank=MA[13:12], raster=RA[2:0], col=MA[9:0] */
                 u16 video_ma = cpc->crtc_pre_ma;
                 u8 video_ra = cpc->crtc_pre_ra & 7;
-                if (cpc_model_is_plus(cpc->model)) {
+                if (plus) {
                     AsicVideoPosition pos = asic_video_position(
                         &cpc->asic, video_ma, cpc->crtc_pre_ra);
                     video_ma = pos.ma;
@@ -1591,17 +1612,10 @@ static void cpc_advance_bus(CPC *cpc, int cycles) {
                 u16 bank = (video_ma >> 12) & 3;
                 u16 col  = video_ma & 0x3FF;
                 u16 addr = (u16)((bank << 14) | ((video_ra & 7) << 11) | (col << 1));
-                if (cpc_model_is_plus(cpc->model)) {
-                    plus_scroll_border = asic_scroll_border_active(
-                        &cpc->asic, cpc->crtc_pre_hcc);
-                    if (!plus_scroll_border)
-                        render_char_plus(row, px, &cpc->ga, &cpc->mem, addr,
-                                         cpc->asic.hscroll);
-                } else {
-                    u8 b0 = mem_read_video(&cpc->mem, addr);
-                    u8 b1 = mem_read_video(&cpc->mem, (u16)(addr + 1));
-                    render_char(row, px, &cpc->ga, b0, b1);
-                }
+                render_char(row + px, &cpc->ga, &cpc->mem, addr,
+                            plus ? cpc->asic.hscroll : 0, ink_change);
+            } else if (ink_change) {
+                ga_render_ink_change(&cpc->ga, NULL, row + px);
             } else {
                 u32 c = cpc->ga.resolved_ink[16]; /* border */
                 u32 *out = row + px;
@@ -1610,18 +1624,11 @@ static void cpc_advance_bus(CPC *cpc, int cycles) {
                 out[8]=c;  out[9]=c;  out[10]=c; out[11]=c;
                 out[12]=c; out[13]=c; out[14]=c; out[15]=c;
             }
-            if (cpc_model_is_plus(cpc->model))
+            /* SSCR bit 7 masks both the bitmap and any hardware sprites. */
+            if (plus && !plus_scroll_border)
                 asic_draw_sprites_char(&cpc->asic, cpc->crtc_pre_hcc,
                                        cpc->crtc_pre_vcc, cpc->crtc_pre_ra,
                                        cpc->crtc.reg[1], row + px);
-            /* SSCR bit 7 is a final video-output mask. It hides both the
-             * invalid bitmap data exposed by horizontal scrolling and any
-             * hardware sprites in that first character. */
-            if (plus_scroll_border) {
-                u32 border = cpc->ga.resolved_ink[16];
-                for (int x = 0; x < 16; x++)
-                    row[px + x] = border;
-            }
             memset(cpc->display.touched + py * CPC_SCREEN_W + px, 1, 16);
         }
 

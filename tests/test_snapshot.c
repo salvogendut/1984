@@ -67,7 +67,7 @@ static void init_cpc(CPC *cpc) {
     cpc->mem.ram_size = 0x10000;
     ga_init(&cpc->ga);
     crtc_init(&cpc->crtc);
-    ppi_init(&cpc->ppi);
+    ppi_init(&cpc->ppi, cpc_model_is_plus(cpc->model));
     psg_init(&cpc->psg);
 }
 

@@ -74,6 +74,9 @@ typedef struct {
     void (*tick)    (void *ctx, int cycles);
     int  *ticked_in_step;
     void *ctx;
+    /* Optional notification before advancing an OUT. The video hardware
+     * can sample the data bus before the port callback completes. */
+    void (*out_start)(void *ctx, u16 port, u8 val, int pre_cycles);
 } Z80Bus;
 
 void z80_init(Z80 *cpu);
