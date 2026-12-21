@@ -1,8 +1,9 @@
 #include "ppi.h"
 #include <string.h>
 
-void ppi_init(PPI *p) {
+void ppi_init(PPI *p, bool plus) {
     memset(p, 0, sizeof(*p));
+    p->plus = plus;
     /* An 8255 reset makes every port an input. The CPC firmware subsequently
      * programs 0x82 (A/C output, B input) during machine startup. */
     p->control = 0x9B;
@@ -28,10 +29,14 @@ void ppi_write(PPI *p, u8 port, u8 val) {
         case 3:
             if (val & 0x80) {
                 p->control = val;
-                /* An 8255 mode-set control word clears all output latches. */
-                p->port_a = 0;
-                p->port_b = 0;
-                p->port_c = 0;
+                /* The discrete 8255 clears its output latches on every
+                 * mode set. The Plus ASIC retains them, even when the
+                 * direction of port A changes. */
+                if (!p->plus) {
+                    p->port_a = 0;
+                    p->port_b = 0;
+                    p->port_c = 0;
+                }
                 ppi_refresh_outputs(p);
             } else {
                 /* bit set/reset mode for port C */

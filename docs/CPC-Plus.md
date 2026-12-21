@@ -35,6 +35,8 @@ layout, RMR2 bank selection, and the ASIC register page at `0x4000-0x7fff`.
 The initial ASIC implementation includes:
 
 - the documented lock/unlock sequence and RMR2 mapping;
+- PPI output latches that survive mode-set writes, a hardware difference
+  that iLOOP uses to detect the Plus after language selection;
 - the 32-entry 12-bit palette;
 - sixteen 16x16 hardware sprites with magnification, priority, coordinate
   wrapping, raster-time register updates, and clipping to the scanned screen;
@@ -56,6 +58,28 @@ they can appear in the inner border vertically. Horizontally they are clipped
 to the CRTC display width (R1) in counter space, matching MAME: sprites enter
 and leave exactly at the playfield edges and never bleed into the side
 borders.
+
+## Split rasters
+
+A Gate Array colour write can affect part of a character. At the 16 MHz
+output resolution, the first dot with the new ink is dot 8 of 16 on the
+classic 40010 (dot 9 relative to Mode 2 data) and dot 5 on the Plus 40489.
+The Plus edge can fall halfway through a Mode 1 pixel. The soft scroll
+register shifts the bitmap underneath this edge. Sprites and the extended
+border retain their usual priority.
+
+The legacy scanline interrupt also arrives one character later on the Plus
+for equal R2 and R3 settings. This delay is separate from the programmable
+raster interrupt and DMA. Restoring a classic v3 snapshot on a Plus retains
+the classic raster timing.
+
+The timings follow Longshot's *Amstrad CPC CRTC Compendium* v1.11,
+[§9.2.2](https://shaker.logonsystem.eu/ACCC1.11-EN.pdf#page=50) and
+[§27.6](https://shaker.logonsystem.eu/ACCC1.11-EN.pdf#page=287).
+The regression in `web/test_raster_wasm.js` runs an IM 1 handler and checks
+the colour boundaries in the framebuffer without requiring a game image.
+
+## Compatibility
 
 Caprice32 is the general behavioral reference, with Sugarbox used where its
 Plus behavior is more complete. The v4 system cartridge, 1942, Robocop 2,

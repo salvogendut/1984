@@ -240,17 +240,19 @@ static void dma_cycle(Asic *asic, Mem *mem, PSG *psg, GateArray *ga) {
     dma_store_status(asic, mem);
 }
 
-void asic_hsync(Asic *asic, Mem *mem, PSG *psg, GateArray *ga) {
+void asic_legacy_hsync(Asic *asic, GateArray *ga) {
+    /* A DMA request may already be pending from the previous character.
+     * Keep both sources so the interrupt acknowledge can prioritise them. */
     bool pending = ga->interrupt_pending;
-
-    asic->scanline++;
-    ga_hsync(ga);
-    bool legacy_raster = !pending && ga->interrupt_pending;
-    if (asic->raster_line) {
+    bool raster = ga_hsync(ga);
+    if (asic->raster_line)
         ga->interrupt_pending = pending;
-    } else if (legacy_raster) {
+    else if (raster)
         asic->raster_interrupt = true;
-    }
+}
+
+void asic_hsync(Asic *asic, Mem *mem, PSG *psg, GateArray *ga) {
+    asic->scanline++;
     dma_cycle(asic, mem, psg, ga);
 }
 

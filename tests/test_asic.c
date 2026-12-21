@@ -244,8 +244,10 @@ static void test_raster_split_and_dma(void) {
     /* A programmable raster replaces legacy GA IRQ requests, but the GA
      * counter itself continues running and wrapping. */
     ga.interrupt_pending = false;
-    for (int i = 0; i < 52; i++)
+    for (int i = 0; i < 52; i++) {
+        asic_legacy_hsync(&asic, &ga);
         asic_hsync(&asic, &mem, &psg, &ga);
+    }
     assert(ga.interrupt_counter == 0);
     assert(!ga.interrupt_pending);
     asic_new_frame(&asic);
@@ -298,6 +300,36 @@ static void test_vectored_interrupts(void) {
     assert((mem.plus_registers[0x2C0F] & 0x80) == 0);
     asic_register_write(&asic, &ga, &mem, 0x6C0F, 0x20);
     assert(!asic.dma[1].interrupt);
+}
+
+static void test_delayed_legacy_irq_with_dma(void) {
+    Asic asic;
+    GateArray ga = {0};
+    Mem mem;
+    PSG psg;
+    init_parts(&asic, &ga, &mem, &psg);
+    ga.plus_timing = true;
+    ga.interrupt_counter = 51;
+    asic.interrupt_vector = 0xA0;
+    asic.dma[2].source = 0x2000;
+    asic.dma[2].enabled = true;
+    mem.ram[0x2000] = 0x10;
+    mem.ram[0x2001] = 0x40; /* INT */
+
+    /* DMA runs at HSYNC. One character later the raster also becomes
+     * pending, before the CPU has acknowledged either request. */
+    assert(!ga_hsync_clock(&ga, true, true));
+    asic_hsync(&asic, &mem, &psg, &ga);
+    assert(ga.interrupt_pending && asic.dma[2].interrupt);
+    assert(ga.interrupt_counter == 51);
+    assert(ga_hsync_clock(&ga, false, true));
+    asic_legacy_hsync(&asic, &ga);
+    assert(ga.interrupt_counter == 0);
+    assert(asic_irq_vector(&asic) == 0xA6);
+    asic_irq_ack(&asic, &mem, &ga);
+    assert(ga.interrupt_pending && asic_irq_vector(&asic) == 0xA0);
+    asic_irq_ack(&asic, &mem, &ga);
+    assert(!ga.interrupt_pending);
 }
 
 static void test_pri_write_withdraws_raster_request(void) {
@@ -523,6 +555,7 @@ int main(void) {
     test_palette_and_sprite_registers();
     test_raster_split_and_dma();
     test_vectored_interrupts();
+    test_delayed_legacy_irq_with_dma();
     test_pri_write_withdraws_raster_request();
     test_dma_pause_cadence();
     test_sprite_beam_composition();

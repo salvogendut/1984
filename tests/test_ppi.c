@@ -4,7 +4,7 @@
 
 static void test_reset_and_direction(void) {
     PPI ppi;
-    ppi_init(&ppi);
+    ppi_init(&ppi, false);
 
     assert(ppi.control == 0x9B);
     assert(ppi_read(&ppi, 0) == 0xFF);
@@ -32,7 +32,7 @@ static void test_reset_and_direction(void) {
 
 static void test_split_port_c_and_input_a(void) {
     PPI ppi;
-    ppi_init(&ppi);
+    ppi_init(&ppi, false);
     ppi_set_port_a_input(&ppi, 0x5A);
     assert(ppi_read(&ppi, 0) == 0x5A);
 
@@ -48,8 +48,33 @@ static void test_split_port_c_and_input_a(void) {
     assert(ppi_output_c(&ppi) == 0x05);
 }
 
+static void test_mode_set_latches(bool plus) {
+    PPI ppi;
+    ppi_init(&ppi, plus);
+
+    /* iLOOP detects the Plus by reissuing the same mode word and
+     * checking whether port C retained the selected keyboard row. */
+    ppi_write(&ppi, 3, 0x82);
+    ppi_write(&ppi, 2, 0x0F);
+    ppi_write(&ppi, 3, 0x82);
+    assert(ppi_read(&ppi, 2) == (plus ? 0x0F : 0));
+    assert(ppi.kbd_row == (plus ? 0x0F : 0));
+
+    /* Switching port A to input and back also tests the output latch. */
+    ppi_write(&ppi, 0, 0x56);
+    ppi_write(&ppi, 2, 0xA9);
+    ppi_set_port_a_input(&ppi, 0xAB);
+    ppi_write(&ppi, 3, 0x92);
+    assert(ppi_read(&ppi, 0) == 0xAB);
+    assert(ppi_output_c(&ppi) == (plus ? 0xA9 : 0));
+    ppi_write(&ppi, 3, 0x82);
+    assert(ppi_read(&ppi, 0) == (plus ? 0x56 : 0));
+}
+
 int main(void) {
     test_reset_and_direction();
     test_split_port_c_and_input_a();
+    test_mode_set_latches(false);
+    test_mode_set_latches(true);
     return 0;
 }

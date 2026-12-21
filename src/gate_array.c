@@ -102,6 +102,33 @@ void ga_decode_byte(u8 mode, u8 value, u8 out[8]) {
     }
 }
 
+/* Longshot, Amstrad CPC CRTC Compendium 1.11 §9.2.2, pp. 50–51.
+ * OUT (C),r and OUT (n),A both change the third character.
+ * Block OUTs change the fifth. The normal port callback is at
+ * 12, 8 or 16 T-states respectively, so it can be on
+ * either side of the change. Keep the two RGB values for this scan. */
+void ga_begin_ink_write(GateArray *ga, u8 value, int pre_cycles) {
+    ga->ink_clocks = 0;
+    if (ga->selected_pen >= GA_NUM_INKS) return;
+    ga->ink_before = ga->resolved_ink[ga->selected_pen];
+    ga->ink_after = apply_mono(ga_hw_palette[value & 31], ga->monochrome);
+    if (ga->ink_before != ga->ink_after)
+        ga->ink_clocks = pre_cycles == 16 ? 5 : 3;
+}
+
+/* Pens are in display order, after soft scroll. NULL denotes the border.
+ * The 40010 switches at dot 8 (mode 2 data begins one dot earlier).
+ * The 40489 switches at dot 5, even within a low-resolution pixel. */
+void ga_render_ink_change(const GateArray *ga, const u8 *pens, u32 *out) {
+    int split = ga->plus_timing ? 5 : 8 + (ga->screen_mode == 2);
+    for (int i = 0; i < 16; i++) {
+        u8 pen = pens ? pens[i] : 16;
+        out[i] = pen == ga->selected_pen
+            ? (i < split ? ga->ink_before : ga->ink_after)
+            : ga->resolved_ink[pen];
+    }
+}
+
 void ga_write(GateArray *ga, u8 val) {
     u8 func = (val >> 6) & 0x03;
     switch (func) {
@@ -141,11 +168,12 @@ void ga_latch_mode(GateArray *ga) {
     ga->screen_mode = ga->requested_mode;
 }
 
-void ga_hsync(GateArray *ga) {
+bool ga_hsync(GateArray *ga) {
+    bool request = false;
     ga->interrupt_counter++;
     if (ga->interrupt_counter >= 52) {
         ga->interrupt_counter = 0;
-        ga->interrupt_pending = true;
+        request = true;
     }
     /* VSYNC IRQ resync: 2 HSYNCs after VSYNC begins, if counter >= 32 raise a
      * compensating IRQ, then reset counter. Locks the 300 Hz raster IRQ to
@@ -154,10 +182,12 @@ void ga_hsync(GateArray *ga) {
     if (ga->vsync_delay) {
         if (--ga->vsync_delay == 0) {
             if (ga->interrupt_counter >= 32)
-                ga->interrupt_pending = true;
+                request = true;
             ga->interrupt_counter = 0;
         }
     }
+    ga->interrupt_pending |= request;
+    return request;
 }
 
 void ga_vsync_start(GateArray *ga) {

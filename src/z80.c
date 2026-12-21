@@ -151,9 +151,15 @@ static const u8 cc_ex[256] = {
 #define READ8(addr)      bus->mem_read(bus->ctx, (u16)(addr))
 #define WRITE8(addr, v)  bus->mem_write(bus->ctx, (u16)(addr), (u8)(v))
 #define IN(port)         bus->io_read(bus->ctx, (u16)(port))
-#define OUT(port, v)     bus->io_write(bus->ctx, (u16)(port), (u8)(v))
 #define FETCH8()         READ8(cpu->pc++)
 #define FETCH16()        fetch16_impl(cpu, bus)
+
+static inline void out_port(Z80Bus *bus, u16 port, u8 value, int pre_cycles) {
+    if (bus->out_start)
+        bus->out_start(bus->ctx, port, value, pre_cycles);
+    if (bus->tick) bus->tick(bus->ctx, pre_cycles);
+    bus->io_write(bus->ctx, port, value);
+}
 
 static inline u16 fetch16_impl(Z80 *cpu, Z80Bus *bus) {
     u16 lo = FETCH8(), hi = FETCH8();
@@ -334,8 +340,7 @@ static int exec_ed(Z80 *cpu, Z80Bus *bus) {
         case 0x61: case 0x69: case 0x71: case 0x79: {
             int ri = (op >> 3) & 7;
             u8 v = ri == 6 ? 0 : get_r(cpu, bus, ri, cpu->hl);
-            if (bus->tick) bus->tick(bus->ctx, 12);
-            OUT(cpu->bc, v);
+            out_port(bus, cpu->bc, v, 12);
             return 16;
         }
         /* SBC HL,rr */
@@ -409,24 +414,21 @@ static int exec_ed(Z80 *cpu, Z80Bus *bus) {
         case 0xA3: {
             u8 v = READ8(cpu->hl++);
             cpu->b--;
-            if (bus->tick) bus->tick(bus->ctx, 16);
-            OUT(cpu->bc, v);
+            out_port(bus, cpu->bc, v, 16);
             cpu->f = sz(cpu->b) | Z80_FLAG_N;
             return 20;
         }
         case 0xAB: {
             u8 v = READ8(cpu->hl--);
             cpu->b--;
-            if (bus->tick) bus->tick(bus->ctx, 16);
-            OUT(cpu->bc, v);
+            out_port(bus, cpu->bc, v, 16);
             cpu->f = sz(cpu->b) | Z80_FLAG_N;
             return 20;
         }
         case 0xB3: {
             u8 v = READ8(cpu->hl++);
             cpu->b--;
-            if (bus->tick) bus->tick(bus->ctx, 16);
-            OUT(cpu->bc, v);
+            out_port(bus, cpu->bc, v, 16);
             cpu->f = Z80_FLAG_Z | Z80_FLAG_N;
             if (cpu->b) {
                 cpu->pc -= 2;
@@ -437,8 +439,7 @@ static int exec_ed(Z80 *cpu, Z80Bus *bus) {
         case 0xBB: {
             u8 v = READ8(cpu->hl--);
             cpu->b--;
-            if (bus->tick) bus->tick(bus->ctx, 16);
-            OUT(cpu->bc, v);
+            out_port(bus, cpu->bc, v, 16);
             cpu->f = Z80_FLAG_Z | Z80_FLAG_N;
             if (cpu->b) {
                 cpu->pc -= 2;
@@ -1061,8 +1062,7 @@ static int z80_step_impl(Z80 *cpu, Z80Bus *bus) {
              * (z80.cpp:1479). Pre-tick 8 cycles so the bus / GA state at
              * the OUT write matches the reference; the remaining 4 ticks
              * after via cpc_frame's per-step advance (total cc_op[0xD3]=12). */
-            if (bus->tick) bus->tick(bus->ctx, 8);
-            OUT((cpu->a<<8)|n, cpu->a);
+            out_port(bus, (cpu->a<<8)|n, cpu->a, 8);
             return 11;
         }
 
